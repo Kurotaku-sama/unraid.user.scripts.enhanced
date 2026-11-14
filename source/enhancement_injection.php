@@ -21,13 +21,14 @@ $cfg_use['custom_css'] = cfg_base64_decode($cfg_use['custom_css']);
 <script>
 const plugin = "<?=$plugin?>";
 const plugin_name = "User Scripts Enhanced";
+const plugin_support_url = "https://forums.unraid.net/topic/191294-plugin-user-scripts-enhanced/";
 const cfg_use = <?=json_encode($cfg_use)?>; // Expose the PHP config as a JS object
 </script>
 
 <link type="text/css" rel="stylesheet" href="<?=autov("/plugins/$plugin/styles/page_userscripts.css")?>">
-<link type="text/css" rel="stylesheet" href="<?=autov("/plugins/$plugin/styles/donate.css")?>">
+<link type="text/css" rel="stylesheet" href="<?=autov("/plugins/$plugin/styles/about.css")?>">
 
-<script src="<?=autov("/plugins/$plugin/vendor/Sortable.min.js")?>"></script>
+<script src="<?=autov("/plugins/$plugin/vendor/sortable/Sortable.min.js")?>"></script>
 
 <? $js_dir = "/plugins/$plugin/js"; ?>
 <script src="<?=autov("$js_dir/about.js")?>"></script>

@@ -6,6 +6,10 @@
 // Reconciles the saved .cfg file against default.cfg on every run: keys no longer present in default.cfg get dropped, keys missing from the saved file get added with their default value, and every remaining key gets reordered to match the exact order default.cfg defines.
 // Safe to run on every install/upgrade: exits immediately if the file already matches default.cfg.
 
+// Only runs on the command line, the web server would otherwise run it for anyone who opens its URL
+if (PHP_SAPI !== 'cli')
+    exit(1);
+
 $plugin = "user.scripts.enhanced";
 $install_dir = "/usr/local/emhttp/plugins/{$plugin}";
 $config_dir = "/boot/config/plugins/{$plugin}";

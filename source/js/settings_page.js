@@ -86,7 +86,7 @@ function reset_plugin_data(trigger, type) {
 
     confirmation_swal(title, text, async function() {
         try {
-            const response = JSON.parse(await $.get(`/plugins/${plugin}/php/config_reset.php`, {
+            const response = JSON.parse(await $.post(`/plugins/${plugin}/php/config_reset.php`, {
                 type: type
             }));
             if (response.error)
@@ -111,7 +111,7 @@ function delete_tmp_userscripts(trigger) {
         "Do you really want to delete the /tmp/user.scripts/ folder?<br>This action cannot be undone!",
         async function() {
             try {
-                const response = JSON.parse(await $.get(`/plugins/${plugin}/php/tmp_delete.php`));
+                const response = JSON.parse(await $.post(`/plugins/${plugin}/php/tmp_delete.php`));
                 if (response.error)
                     throw new Error(response.error);
 
@@ -137,7 +137,7 @@ async function delete_description_files_without_description(trigger) {
                     type: "info",
                 });
 
-                const response = JSON.parse(await $.get(`/plugins/${plugin}/php/delete_description_files_without_description.php`));
+                const response = JSON.parse(await $.post(`/plugins/${plugin}/php/delete_description_files_without_description.php`));
                 if (response.error)
                     throw new Error(response.error);
 

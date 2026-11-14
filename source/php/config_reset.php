@@ -1,10 +1,15 @@
 <?
 $plugin = "user.scripts.enhanced";
 
+// Changes data, so only POST requests are answered: Unraid checks their CSRF token, a plain link (GET) from another
+// site could otherwise trigger this while someone is logged in
+if ($_SERVER['REQUEST_METHOD'] !== 'POST')
+    die(json_encode(["error" => "Only POST requests are accepted."]));
+
 // Check if type is provided
-if (!isset($_GET['type']))
+if (!isset($_POST['type']))
     die(json_encode(["error" => "Type is missing."]));
-$type = $_GET['type'];
+$type = $_POST['type'];
 
 // Determine file path based on type
 switch ($type) {

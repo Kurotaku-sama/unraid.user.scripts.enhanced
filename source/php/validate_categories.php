@@ -7,6 +7,10 @@
 // Any missing field, invalid value, wrong type, wrong key order, duplicate id, or malformed id gets automatically corrected.
 // Safe to run on every install/upgrade: exits immediately if the file already matches the schema.
 
+// Only runs on the command line, the web server would otherwise run it for anyone who opens its URL
+if (PHP_SAPI !== 'cli')
+    exit(1);
+
 // Defines the exact schema every category must follow, including the required key order
 // "type" determines how the value is validated and corrected if invalid, "default" is used as a fallback whenever a field is missing or invalid
 $category_schema = [

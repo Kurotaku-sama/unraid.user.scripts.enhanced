@@ -1,6 +1,11 @@
 <?
 require_once __DIR__ . "/script_helper.php";
 
+// Changes data, so only POST requests are answered: Unraid checks their CSRF token, a plain link (GET) from another
+// site could otherwise trigger this while someone is logged in
+if ($_SERVER['REQUEST_METHOD'] !== 'POST')
+    die(json_encode(["error" => "Only POST requests are accepted."]));
+
 // Define directories
 $dir_userscripts = "/boot/config/plugins/user.scripts";
 $dir_scripts = "$dir_userscripts/scripts";

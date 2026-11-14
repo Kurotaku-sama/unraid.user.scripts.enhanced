@@ -13,13 +13,14 @@ require_once "$php_path/settings_page.php";
 <script>
 const plugin = "<?=$plugin?>";
 const plugin_name = "User Scripts Enhanced";
+const plugin_support_url = "https://forums.unraid.net/topic/191294-plugin-user-scripts-enhanced/";
 </script>
 
 <script src="<?=autov("/plugins/$plugin/js/settings_page.js")?>"></script>
 <script src="<?=autov("/plugins/$plugin/js/helper.js")?>"></script>
 <script src="<?=autov("/plugins/$plugin/js/about.js")?>"></script>
 <link type="text/css" rel="stylesheet" href="<?=autov("/plugins/$plugin/styles/page_settings.css")?>">
-<link type="text/css" rel="stylesheet" href="<?=autov("/plugins/$plugin/styles/donate.css")?>">
+<link type="text/css" rel="stylesheet" href="<?=autov("/plugins/$plugin/styles/about.css")?>">
 
 <!-- CodeMirror -->
 <script src="<?=autov("/plugins/$plugin/vendor/codemirror/js/codemirror.min.js")?>"></script>
