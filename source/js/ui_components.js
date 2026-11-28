@@ -26,8 +26,8 @@ function add_search_input() {
     if (cfg_use['enable_search'] === "yes") {
         const container = document.getElementById("search_about_wrapper");
         const html_search_input_field = `
-            <div class="category-search-wrapper">
-                <b class="icon-u-search system category-search-icon"></b>
+            <div class="search-wrapper category-search-wrapper">
+                <b class="icon-u-search system search-icon"></b>
                 <input type="text" id="category-search-input" class="category-search-input" placeholder="Search">
             </div>
         `;
@@ -36,7 +36,7 @@ function add_search_input() {
     }
 }
 
-// Inserts both "About U.S.E" and "About U.S." buttons into the shared wrapper above the search input, native credits popup gets its own rebuilt swal instead of relying on the original plugin's tooltip
+// Inserts both "About U.S.E" and "About U.S." buttons into the shared wrapper above the search input, native credits popup gets its own rebuilt dialog instead of relying on the original plugin's tooltip
 function add_about_buttons() {
     const html = `
         <div class="about-wrapper">

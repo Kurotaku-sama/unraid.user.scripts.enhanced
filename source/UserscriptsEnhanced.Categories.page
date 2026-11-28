@@ -7,20 +7,36 @@ $plugin = "user.scripts.enhanced";
 $cfg_use = parse_plugin_cfg($plugin);
 
 $php_path = "/usr/local/emhttp/plugins/user.scripts.enhanced/php";
-require_once "$php_path/settings_page.php";
+require_once "$php_path/helper_settings_page.php";
+
+// The plugin only enhances the page of User Scripts, without it nothing works
+if (!is_dir("/usr/local/emhttp/plugins/user.scripts")) {
+    echo "<div class='plugin-warning'>
+            <strong>IMPORTANT:</strong> This Plugin is an <u>UI Enhancement</u> of the Plugin <a href='/Apps?search=User Scripts Andrew Zawadzki'>\"User Scripts\" by Andrew Zawadzki (Squidly271).</a><br>
+            The original \"User Scripts\" plugin <u>must be installed</u> for this to work!
+          </div>";
+}
 ?>
 
 <script>
 const plugin = "<?=$plugin?>";
 const plugin_name = "User Scripts Enhanced";
 const plugin_support_url = "https://forums.unraid.net/topic/191294-plugin-user-scripts-enhanced/";
+const plugin_github_url = "https://github.com/Kurotaku-sama/unraid.user.scripts.enhanced";
+
+// White and azure are the light themes of Unraid
+const is_dark_theme = <?=json_encode(!in_array($display["theme"], ['white', 'azure'], true))?>;
 </script>
 
-<script src="<?=autov("/plugins/$plugin/js/settings_page.js")?>"></script>
+<script src="<?=autov("/plugins/$plugin/js/defaults/about.js")?>"></script>
+<script src="<?=autov("/plugins/$plugin/js/defaults/helpers.js")?>"></script>
+<script src="<?=autov("/plugins/$plugin/js/defaults/swal.js")?>" type="module"></script>
 <script src="<?=autov("/plugins/$plugin/js/helper.js")?>"></script>
-<script src="<?=autov("/plugins/$plugin/js/about.js")?>"></script>
+<script src="<?=autov("/plugins/$plugin/js/settings_page.js")?>"></script>
+<link type="text/css" rel="stylesheet" href="<?=autov("/plugins/$plugin/styles/defaults/unraid_overrides.css")?>">
+<link type="text/css" rel="stylesheet" href="<?=autov("/plugins/$plugin/styles/defaults/about.css")?>">
 <link type="text/css" rel="stylesheet" href="<?=autov("/plugins/$plugin/styles/page_settings.css")?>">
-<link type="text/css" rel="stylesheet" href="<?=autov("/plugins/$plugin/styles/about.css")?>">
+<link type="text/css" rel="stylesheet" href="<?=autov("/plugins/$plugin/styles/defaults/swal.css")?>">
 
 <!-- CodeMirror -->
 <script src="<?=autov("/plugins/$plugin/vendor/codemirror/js/codemirror.min.js")?>"></script>
@@ -29,9 +45,7 @@ const plugin_support_url = "https://forums.unraid.net/topic/191294-plugin-user-s
 <link type="text/css" rel="stylesheet" href="<?=autov("/plugins/$plugin/vendor/codemirror/css/dracula.min.css")?>">
 
 <!-- Categories Section -->
- <? if ($display['tabs'] == "0"): ?>
 <div class="title"><span class="left"><i class="fa fa-folder-o title"></i>Categories</span></div>
-<? endif; ?>
 
 <form method="POST" action="/update.php" target="progressFrame">
     <input type="hidden" name="#file" value="<?=$plugin?>/<?=$plugin?>.cfg">
@@ -123,25 +137,14 @@ const plugin_support_url = "https://forums.unraid.net/topic/191294-plugin-user-s
     <? render_select_field("Enable search function", "enable_search", $cfg_use['enable_search']); ?>
 
     <!-- Custom Uncategorized Name -->
-    <dl>
-        <dt>Custom Uncategorized Name:</dt>
-        <dd>
-            <textarea id="uncategorized_name" name="uncategorized_name" maxlength="40" rows="1" onkeydown="if (event.key === 'Enter') event.preventDefault();"><?=htmlspecialchars(cfg_base64_decode($cfg_use['uncategorized_name']))?></textarea>
-        </dd>
-    </dl>
+    <? render_text_field("Custom Uncategorized Name", "uncategorized_name", cfg_base64_decode($cfg_use['uncategorized_name']), "", 40); ?>
 
     <blockquote class="inline_help">
         <p>Custom title for the uncategorized scripts section. Leave it empty and save to reset it back to the default "Uncategorized Userscripts".</p>
     </blockquote>
 
     <!-- Custom CSS -->
-    <script>const theme = <?=($display["theme"] == 'white' || $display["theme"] == 'azure') ? '"default"' : '"dracula"'; ?>;</script>
-    <dl>
-        <dt>Custom CSS:</dt>
-        <dd>
-            <textarea id="custom_css" name="custom_css" class="narrow"><?=htmlspecialchars(cfg_base64_decode($cfg_use['custom_css']))?></textarea>
-        </dd>
-    </dl>
+    <? render_textarea_field("Custom CSS", "custom_css", cfg_base64_decode($cfg_use['custom_css']), "css"); ?>
 
     <blockquote class="inline_help">
         <p>Depending on the theme you use, you may need to adjust a bit of CSS yourself for a perfect fit.<br>

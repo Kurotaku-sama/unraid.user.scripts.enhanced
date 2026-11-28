@@ -79,7 +79,7 @@ function initialize_category_controls(category) {
 }
 
 // Adds a new category, if parent_id is provided the new category is added as a subcategory of that category instead of at the top level
-function add_category(parent_id = null) {
+async function add_category(parent_id = null) {
     let sibling_list;
 
     if (parent_id) {
@@ -96,47 +96,46 @@ function add_category(parent_id = null) {
     // The character limit on the input field can be disabled via the plugin settings, omitting the attribute entirely removes the restriction
     const input_attributes = cfg_use['disabled_limits'].includes("category_name_length") ? {} : { maxlength: "40" };
 
-    swal({
+    // The dialog stays open until the save succeeds, a failed validation or save returns false and keeps it open
+    const answer = await swal2.fire({
         title: "Add New Category",
         text: "Enter a name for the new category:",
-        type: "input",
+        input: "text",
         inputValue: "",
-        inputPlaceHolder: "Category Name",
+        inputPlaceholder: "Category Name",
+        inputAttributes: input_attributes,
         showCancelButton: true,
-        closeOnConfirm: false,
-        inputAttributes: input_attributes
-    }, async function (input) {
-        if (input === false || input === null) {
-            swal.close();
-            return;
-        }
+        preConfirm: async input => {
+            const category_name = validate_category_name(input, sibling_list);
+            if (!category_name)
+                return false;
 
-        const category_name = validate_category_name(input, sibling_list);
-        if (!category_name)
-            return false;
+            const new_category = {
+                id: generate_unique_category_id(),
+                name: category_name,
+                order: sibling_list.length + 1,
+                view_mode: cfg_use['default_view_mode'],
+                expanded: cfg_use['default_expanded'],
+                custom_class: "",
+                subcategory_position: "default",
+                scripts: [],
+                subcategories: []
+            };
 
-        let new_category = {
-            id: generate_unique_category_id(),
-            name: category_name,
-            order: sibling_list.length + 1,
-            view_mode: cfg_use['default_view_mode'],
-            expanded: cfg_use['default_expanded'],
-            custom_class: "",
-            subcategory_position: "default",
-            scripts: [],
-            subcategories: []
-        };
+            // Push into the in memory tree and persist first, only render the new element in the DOM once the save actually succeeded, otherwise roll back the in memory change
+            sibling_list.push(new_category);
+            if (!await perform_save(categories)) {
+                sibling_list.pop();
+                return false;
+            }
 
-        // Push into the in memory tree and persist first, only render the new element in the DOM once the save actually succeeded, otherwise roll back the in memory change
-        sibling_list.push(new_category);
-        const success = await perform_save(categories);
-        if (success) {
             create_category(new_category, parent_id);
-            swal.close();
+            return category_name;
         }
-        else
-            sibling_list.pop();
     });
+
+    if (answer.isConfirmed)
+        toast2.fire({ title: "Category added", text: answer.value, icon: "success" });
 }
 
 // Deletes a category, cascading into every nested subcategory, all affected scripts are moved back to the top level uncategorized section

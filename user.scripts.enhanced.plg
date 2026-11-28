@@ -17,6 +17,7 @@
         support="https://forums.unraid.net/topic/191294-plugin-user-scripts-enhanced/">
 
 <CHANGES>
+
 ###2026.08.29 - Fixed duplicate section titles
 - Fixed section titles (Categories, Export, Info, Miscellaneous) showing twice when using Unraid's "Non-tabbed" page view
 - Fixed missing icon in plugin list

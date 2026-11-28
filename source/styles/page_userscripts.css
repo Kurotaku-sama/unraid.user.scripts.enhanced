@@ -159,6 +159,11 @@
     white-space: nowrap;
 }
 
+/* The log icons of a script (show, download, delete) are buttons, a click must not select them as text */
+.category-scripts tr td:nth-child(6) {
+    user-select: none;
+}
+
 /* Removes the default padding on a category's own scripts container when it has no visible script rows and the category already shows content via its subcategories, prevents an unnecessary empty gap next to a subcategory listing; a category with genuinely zero scripts and zero subcategories keeps its padding so it still shows a visible empty area when expanded */
 .category-content:has(> .category-subcategories:not(:empty)) > .category-scripts:not(:has(> tr:not([style*="display: none"]))) {
     padding: 0;
@@ -359,7 +364,7 @@
     user-select: none;
     display: flex;
     gap: 10px;
-    padding: 5px 15px;
+    padding: 5px 10px;
     border-radius: 5px 5px 0 0;
     cursor: grab;
     background: linear-gradient(90deg, var(--brand-red) 0, var(--brand-orange)) 0 0 no-repeat,
@@ -369,10 +374,13 @@
     background-size: 100% 2px, 100% 2px, 2px 100%, 2px 100%;
 }
 
-.category-order-handle {
-    margin-top: -1px;
-    white-space: nowrap;
+/* Drag handle as a 2 x 3 dot grid, drawn in CSS so the spacing does not depend on the font */
+/* Two vertical ellipses side by side, the glyph brings space on both sides that the negative letter spacing takes away */
+.category-order-handle,
+.category-settings-script-handle {
     flex-shrink: 0;
+    align-self: center;
+    letter-spacing: -0.5em;
 }
 
 .category-order-name {
@@ -387,8 +395,49 @@
    Category Settings Dialog
    ======================== */
 
-.category-settings dl {
-    margin: 0 0 10px;
+/* One setting: the label on the left, its field or text on the right.
+   Every row has the same small gap to the next, also where rows are hidden or shown. */
+.setting-row {
+    display: grid;
+    grid-template-columns: 35% 1fr;
+    column-gap: 2rem;
+    align-items: baseline;
+    padding: 6px 0;
+}
+
+.setting-label {
+    font-weight: 600;
+    text-align: right;
+}
+
+/* The parts of a value stand below each other, min-width 0 lets the column shrink below its content */
+.setting-value {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.setting-value input[type="text"],
+.setting-value select,
+.setting-value textarea {
+    max-width: 400px;
+}
+
+/* On a narrow screen the label stands above its field */
+@media (max-width: 768px) {
+    .setting-row {
+        grid-template-columns: 1fr;
+        row-gap: 0.5rem;
+    }
+
+    .setting-label {
+        text-align: left;
+    }
+}
+
+/* The dialog centers its text, the values of the settings stand on the left */
+.category-settings .setting-row {
     text-align: left;
 }
 
@@ -423,16 +472,10 @@
     user-select: none;
     display: flex;
     gap: 10px;
-    padding: 5px 15px;
+    padding: 5px 10px;
     border-radius: 5px;
     cursor: grab;
     min-width: 0;
-}
-
-.category-settings-script-handle {
-    margin-top: -1px;
-    white-space: nowrap;
-    flex-shrink: 0;
 }
 
 .category-settings-script-name {
@@ -444,10 +487,6 @@
 }
 
 .category-settings-script-dragging {}
-
-#category-settings-create-subcategory-button {
-    margin: unset;
-}
 
 .category-settings-advanced-toggle {
     cursor: pointer;
@@ -483,10 +522,6 @@
 .category-settings-delete {
     margin-top: 15px;
     text-align: center;
-}
-
-.category-settings-delete > input {
-    margin: unset;
 }
 
 @media (max-width: 700px) {
@@ -537,28 +572,16 @@
    ======================== */
 
 .category-search-wrapper {
-    position: relative;
     display: inline-block;
     width: 300px;
 }
 
-.category-search-wrapper > .category-search-icon {
-    position: absolute;
-    left: 8px;
-    top: 50%;
-    transform: translateY(-50%);
-    pointer-events: none;
-}
-
-.category-search-wrapper > .category-search-input {
-    padding-left: 30px !important;
-    width: 100%;
-    box-sizing: border-box;
-}
+.category-search-input {}
 
 /* ========================
    About Wrapper
    ======================== */
+/* The two About buttons keep their own gap, independent of the spacing of other buttons */
 .about-wrapper {
     margin-left: auto;
     display: flex;
@@ -566,7 +589,7 @@
 }
 
 .about-wrapper > input {
-    margin: unset;
+    margin: 0;
 }
 
 /* ========================
@@ -593,24 +616,16 @@
    Responsive Fixes
    ======================== */
 
-.sweet-alert input.swal-force-visible {
-    display: block !important;
-}
-
-.swal-responsive-fix p {
-    white-space: normal !important;
-    overflow-wrap: normal !important;
-}
-
 #categories-container tr > td > select {
     line-height: 2rem;
     max-width: 90%;
 }
 
-.cron-info-swal > p {
+/* The cron diagram is aligned to the left so its lines stay in place */
+.cron-info {
     text-align: left;
 }
 
-.cron-info-swal > p > tt {
+.cron-info tt {
     font-size: 15px;
 }

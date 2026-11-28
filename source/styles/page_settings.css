@@ -1,3 +1,7 @@
+/* ========================
+   Plugin Warning
+   ======================== */
+
 .plugin-warning {
     background-color: #ffcc00;
     color: #000;
@@ -13,9 +17,17 @@
     text-decoration: underline;
 }
 
+/* ========================
+   Settings Form
+   ======================== */
+
 .centered-dt dt {
     margin-top: 13px;
 }
+
+/* ========================
+   Result Lists of the Misc Tab
+   ======================== */
 
 #ul-output,
 #ul-output ul {
@@ -40,6 +52,10 @@
 #ul-output .li-headline {
     font-weight: bold;
 }
+
+/* ========================
+   Settings Fields
+   ======================== */
 
 #hide_description {
     min-width: max-content;
@@ -85,19 +101,13 @@
 }
 
 /* ========================
-   Responsive Fixes
+   Export Tab
    ======================== */
 
-.sweet-alert input.swal-force-visible {
-    display: block !important;
-}
+/* What every export contains */
+.export-info {}
 
-.swal-responsive-fix p {
-    white-space: normal !important;
-    overflow-wrap: normal !important;
-}
-
-#categories-container tr > td > select {
-    line-height: 2rem;
-    max-width: 90%;
+/* The export buttons keep their distance to the text above them */
+.export-buttons {
+    margin-top: 25px;
 }

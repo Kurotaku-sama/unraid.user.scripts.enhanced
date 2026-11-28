@@ -1,0 +1,131 @@
+/* ========================
+   Unraid Overrides
+   ======================== */
+
+/* Rules of Unraid's own stylesheet that every plugin of the author takes back, and the search field with Unraid's
+   magnifier icon that every plugin uses. Every plugin ships this exact file.
+   The button selectors are Unraid's own, they weigh the same as Unraid's rule and win because this file loads later.
+   SweetAlert buttons keep their own margins, their selectors weigh more. Unraid API components are left out like
+   in Unraid's rule. The page loads this file before the plugin's own stylesheets, so these can override it. */
+
+/* ========================
+   Buttons
+   ======================== */
+
+/* Unraid puts a margin around every button, the buttons sit flush instead */
+input[type="button"]:where(:not(.unapi *)),
+input[type="reset"]:where(:not(.unapi *)),
+input[type="submit"]:where(:not(.unapi *)),
+button:where(:not(.unapi *)),
+button[type="button"]:where(:not(.unapi *)),
+a.button:where(:not(.unapi *)) {
+    margin: 0;
+}
+
+/* A button followed directly by another button keeps a gap to it.
+   The last button of a row gets none, so centered and right aligned rows stay exact. */
+input[type="button"]:where(:not(.unapi *)):where(:has(+ :is(
+    input[type="button"], input[type="reset"], input[type="submit"], button, a.button))),
+input[type="reset"]:where(:not(.unapi *)):where(:has(+ :is(
+    input[type="button"], input[type="reset"], input[type="submit"], button, a.button))),
+input[type="submit"]:where(:not(.unapi *)):where(:has(+ :is(
+    input[type="button"], input[type="reset"], input[type="submit"], button, a.button))),
+button:where(:not(.unapi *)):where(:has(+ :is(
+    input[type="button"], input[type="reset"], input[type="submit"], button, a.button))),
+button[type="button"]:where(:not(.unapi *)):where(:has(+ :is(
+    input[type="button"], input[type="reset"], input[type="submit"], button, a.button))),
+a.button:where(:not(.unapi *)):where(:has(+ :is(
+    input[type="button"], input[type="reset"], input[type="submit"], button, a.button))) {
+    margin-right: 15px;
+}
+
+/* ========================
+   Settings Rows
+   ======================== */
+
+/* Settings rows get one even gap below them instead of Unraid's padding and extra margin between rows */
+dl {
+    padding: 0;
+    margin-bottom: 10px;
+}
+
+dl + dl {
+    margin-top: 0;
+}
+
+/* The last row of a container adds no gap below it */
+dl:last-of-type {
+    margin-bottom: 0;
+}
+
+/* ========================
+   Settings Fields
+   ======================== */
+
+/* The fields of helper_settings_page.php. Unraid already gives dropdowns and text fields the full width up to 400px. */
+.settings-select {}
+
+.settings-text-input {}
+
+/* A number starts as small as a Yes/No dropdown and grows with its digits up to the width of the other fields.
+   The element in the selector outweighs Unraid's rule for number fields. Browsers without field-sizing keep 80px.
+   Unraid's dd is a flex column that stretches its fields, align-self keeps the field at its own width. */
+input.settings-number-input {
+    align-self: flex-start;
+    width: 80px;
+    max-width: 400px;
+}
+
+@supports (field-sizing: content) {
+    input.settings-number-input {
+        width: auto;
+        min-width: 80px;
+        field-sizing: content;
+    }
+}
+
+/* The textarea turns into a CodeMirror editor, see attach_settings_codemirror_editors() */
+.settings-code-editor {}
+
+/* The editor is a div, Unraid's rules for fields miss it. It gets their width and a frame, the dracula theme has none.
+   The div raises the weight above the dracula theme, which loads later. */
+.settings-code-editor + div.CodeMirror {
+    width: 100%;
+    max-width: 400px;
+    border: 1px solid var(--input-border-color);
+    border-radius: 3px;
+}
+
+/* ========================
+   Tabs
+   ======================== */
+
+/* The tab content starts right below the tabs */
+.tab-content {
+    padding-top: unset;
+}
+
+/* ========================
+   Search Field
+   ======================== */
+
+/* A search field with Unraid's magnifier icon inside on its left.
+   The place that uses it sets the width on the wrapper, the field fills it. */
+.search-wrapper {
+    position: relative;
+}
+
+.search-icon {
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+/* The selector outweighs Unraid's rule for text fields, which sets its own padding */
+.search-wrapper > input[type="text"] {
+    width: 100%;
+    box-sizing: border-box;
+    padding-left: 30px;
+}

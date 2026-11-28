@@ -6,26 +6,26 @@
 function validate_category_name(input, sibling_list, original_name = null) {
     const category_name = input.trim();
     if (!category_name) {
-        swal.showInputError("❌ The category name cannot be empty!");
+        swal2.showValidationMessage("❌ The category name cannot be empty!");
         return false;
     }
     // The character limit can be disabled via the plugin settings, only enforced here when the user did not opt out of it
     if (!cfg_use['disabled_limits'].includes("category_name_length") && category_name.length > 40) {
-        swal.showInputError("❌ The category name cannot be longer than 40 characters!");
+        swal2.showValidationMessage("❌ The category name cannot be longer than 40 characters!");
         return false;
     }
     if (category_name.toLowerCase() === "uncategorized") {
-        swal.showInputError(`❌ The category name cannot be "${category_name}"!`);
+        swal2.showValidationMessage(`❌ The category name cannot be "${category_name}"!`);
         return false;
     }
     if (original_name && original_name === category_name) {
-        swal.showInputError("❌ The new category name cannot be the same as the original name!");
+        swal2.showValidationMessage("❌ The new category name cannot be the same as the original name!");
         return false;
     }
     // Checks case insensitively whether a sibling with the same name already exists, since category names only need to be unique among their own siblings, not across the whole tree
     const category_exists = sibling_list.some(cat => cat.name.toLowerCase() === category_name.toLowerCase());
     if (category_exists) {
-        swal.showInputError("❌ A category with this name already exists on this level!");
+        swal2.showValidationMessage("❌ A category with this name already exists on this level!");
         return false;
     }
     return category_name;

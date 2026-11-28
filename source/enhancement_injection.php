@@ -2,10 +2,7 @@
 $plugin = "user.scripts.enhanced";
 $cfg_use = parse_plugin_cfg($plugin);
 
-// Decodes a base64-encoded config value, returns the raw value if not valid base64
-function cfg_base64_decode($value) {
-    return (base64_encode(base64_decode($value, true)) === $value) ? base64_decode($value) : $value;
-}
+require_once "/usr/local/emhttp/plugins/{$plugin}/php/helper_settings_page.php";
 
 // Prevent execution if user disabled the plugin
 if ($cfg_use['enabled'] == "no")
@@ -22,27 +19,36 @@ $cfg_use['custom_css'] = cfg_base64_decode($cfg_use['custom_css']);
 const plugin = "<?=$plugin?>";
 const plugin_name = "User Scripts Enhanced";
 const plugin_support_url = "https://forums.unraid.net/topic/191294-plugin-user-scripts-enhanced/";
+const plugin_github_url = "https://github.com/Kurotaku-sama/unraid.user.scripts.enhanced";
 const cfg_use = <?=json_encode($cfg_use)?>; // Expose the PHP config as a JS object
+
+// White and azure are the light themes of Unraid
+const is_dark_theme = <?=json_encode(!in_array($display["theme"], ['white', 'azure'], true))?>;
 </script>
 
+<link type="text/css" rel="stylesheet" href="<?=autov("/plugins/$plugin/styles/defaults/unraid_overrides.css")?>">
+<link type="text/css" rel="stylesheet" href="<?=autov("/plugins/$plugin/styles/defaults/about.css")?>">
 <link type="text/css" rel="stylesheet" href="<?=autov("/plugins/$plugin/styles/page_userscripts.css")?>">
-<link type="text/css" rel="stylesheet" href="<?=autov("/plugins/$plugin/styles/about.css")?>">
-
-<script src="<?=autov("/plugins/$plugin/vendor/sortable/Sortable.min.js")?>"></script>
+<link type="text/css" rel="stylesheet" href="<?=autov("/plugins/$plugin/styles/defaults/swal.css")?>">
 
 <? $js_dir = "/plugins/$plugin/js"; ?>
-<script src="<?=autov("$js_dir/about.js")?>"></script>
+<script src="<?=autov("$js_dir/defaults/about.js")?>"></script>
+<script src="<?=autov("$js_dir/defaults/helpers.js")?>"></script>
+<script src="<?=autov("$js_dir/defaults/swal.js")?>" type="module"></script>
 <script src="<?=autov("$js_dir/category_controls.js")?>"></script>
+<script src="<?=autov("$js_dir/category_order_dialog.js")?>"></script>
+<script src="<?=autov("$js_dir/category_settings_dialog.js")?>"></script>
 <script src="<?=autov("$js_dir/data_persistence.js")?>"></script>
 <script src="<?=autov("$js_dir/fixes.js")?>"></script>
 <script src="<?=autov("$js_dir/helper.js")?>"></script>
 <script src="<?=autov("$js_dir/management_category.js")?>"></script>
-<script src="<?=autov("$js_dir/category_settings_dialog.js")?>"></script>
-<script src="<?=autov("$js_dir/category_order_dialog.js")?>"></script>
 <script src="<?=autov("$js_dir/management_scripts.js")?>"></script>
 <script src="<?=autov("$js_dir/search_function.js")?>"></script>
 <script src="<?=autov("$js_dir/ui_components.js")?>"></script>
 <script src="<?=autov("$js_dir/validations.js")?>"></script>
 <script src="<?=autov("$js_dir/visibility.js")?>"></script>
 
+<script src="<?=autov("/plugins/$plugin/vendor/sortable/Sortable.min.js")?>"></script>
+
+<!-- main.js starts the page setup right away and calls into the other files, so it always loads last -->
 <script src="<?=autov("$js_dir/main.js")?>"></script>

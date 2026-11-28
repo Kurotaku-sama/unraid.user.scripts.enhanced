@@ -1,5 +1,7 @@
 <?
-$plugin = "user.scripts.enhanced";
+require_once __DIR__ . "/helper_basics.php";
+
+$plugin = plugin_name;
 
 // Define paths
 $source_dir = "/boot/config/plugins/user.scripts";
@@ -81,9 +83,9 @@ function create_zip($zip_file_path, $items_to_add, $source_dir) {
     foreach ($items_to_add as $item) {
         if (file_exists($item[1])) {
             if ($item[0] === "file")
-                $command = "zip -j {$zip_file_path} " . escapeshellarg($item[1]) . " 2>&1";  // Add files with -j (junk paths)
+                $command = "zip -j " . quote_shell_arg($zip_file_path) . " " . quote_shell_arg($item[1]) . " 2>&1";  // Add files with -j (junk paths)
             elseif ($item[0] === "folder")
-                $command = "zip -r {$zip_file_path} " . escapeshellarg($item[1]) . " 2>&1";  // Add folders with -r (recursive, preserve structure)
+                $command = "zip -r " . quote_shell_arg($zip_file_path) . " " . quote_shell_arg($item[1]) . " 2>&1";  // Add folders with -r (recursive, preserve structure)
 
             // Execute the command
             exec($command, $output, $return_var);
@@ -105,13 +107,14 @@ function cleanup_after_download($zip_file_path, $temp_dir = null) {
     // Builds one shell command chained with && so every step only runs if the previous one succeeded: wait out the delay, remove the temporary .sh folder (bash export only), remove the ZIP itself, then only remove the whole /tmp/plugin export directory if it turns out to be completely empty afterward, leaving it in place if another export is running concurrently
     $command = "(sleep {$delete_delay}"; // Start the command with a delay (sleep for $delete_delay seconds)
     if ($temp_dir !== null) // Check if a temporary directory is provided
-        $command .= " && rm -rf " . escapeshellarg($temp_dir); // If provided, add a command to delete the temporary directory and its contents
-    $command .= " && rm -f " . escapeshellarg($zip_file_path); // Add a command to forcefully delete the ZIP file
-    $command .= " && [ -z \"$(ls -A " . escapeshellarg($export_dir) . ")\" ]"; // Check if the export directory is empty (no files or subdirectories)
-    $command .= " && rm -rf " . escapeshellarg($export_dir); // If the export directory is empty, delete it and its contents
+        $command .= " && rm -rf " . quote_shell_arg($temp_dir); // If provided, add a command to delete the temporary directory and its contents
+    $command .= " && rm -f " . quote_shell_arg($zip_file_path); // Add a command to forcefully delete the ZIP file
+    $command .= " && [ -z \"$(ls -A " . quote_shell_arg($export_dir) . ")\" ]"; // Check if the export directory is empty (no files or subdirectories)
+    $command .= " && rm -rf " . quote_shell_arg($export_dir); // If the export directory is empty, delete it and its contents
     $command .= ") > /dev/null 2>&1 &"; // Suppress all output (stdout and stderr) and run the command in the background
     // Execute the command in the background using nohup, nohup plus the trailing & together detach the process from the current PHP request so it keeps running after the response has already been sent
-    exec("nohup bash -c '{$command}' > /dev/null 2>&1 &");
+    $quoted_command = quote_shell_arg($command);
+    exec("nohup bash -c {$quoted_command} > /dev/null 2>&1 &");
 }
 
 // Process based on the type
@@ -163,16 +166,21 @@ switch ($type) {
                         // Read the name and script content
                         $script_name = trim(file_get_contents($name_file));
                         $script_content = file_get_contents($script_file);
-                        // Shorten the script name to a maximum of 50 characters
+                        // The name only becomes a file name: a slash, a backslash or a control character could lead the
+                        // file out of the temporary folder or break it, every one of them becomes an underscore.
+                        // Spaces become underscores as well, the name is cut to 50 characters.
+                        $script_name = preg_replace('/[\/\\\\\x00-\x1f ]/', '_', $script_name);
                         $script_name = substr($script_name, 0, 50);
-                        $script_name = str_replace(" ", "_", $script_name); // Replace spaces with underscores
+
+                        // A name of only dots would address the folder itself or the one above it
+                        if (trim($script_name, '.') === '')
+                            $script_name = 'script';
 
                         // Generate a unique filename
                         $sh_filename = "{$script_name}.sh";
                         $sh_file_path = "{$temp_dir}/{$sh_filename}";
 
                         // Two different scripts can end up with the same shortened, underscored name, microtime() is appended on a collision to keep every .sh file from a different script folder
-                        $counter = 1;
                         while (file_exists($sh_file_path)) {
                             $sh_filename = "{$script_name}_" . microtime(true) . ".sh"; // Add microtime to ensure uniqueness
                             $sh_file_path = "{$temp_dir}/{$sh_filename}";
@@ -192,7 +200,7 @@ switch ($type) {
         }
 
         // Create the ZIP file using the `zip` command
-        $command = "zip -rj " . escapeshellarg($zip_file_path) . " " . escapeshellarg($temp_dir) . " 2>&1";
+        $command = "zip -rj " . quote_shell_arg($zip_file_path) . " " . quote_shell_arg($temp_dir) . " 2>&1";
         exec($command, $output, $return_var);
 
         // Check if the ZIP file was created successfully

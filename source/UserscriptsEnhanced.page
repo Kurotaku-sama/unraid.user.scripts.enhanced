@@ -1,5 +1,6 @@
 Menu="Utilities"
 Type="xmenu"
+Tabs="true"
 Title="User Scripts Enhanced"
 Icon="file-text-o"
 ---

@@ -35,7 +35,7 @@ if (!file_exists($categories_file))
 
 $categories_data = json_decode(file_get_contents($categories_file), true);
 
-// Invalid JSON is left untouched here, categories_load.php already handles this case at runtime by backing up the corrupted file and creating a fresh empty one
+// Invalid JSON is left untouched here, load_categories in web_categories_actions.php already handles this case at runtime by backing up the corrupted file and creating a fresh empty one
 if ($categories_data === null || !is_array($categories_data)) {
     echo "User Scripts Enhanced: categories.json contains invalid JSON, skipping validation.\n";
     exit(1);

@@ -15,246 +15,195 @@ $(function() {
         width: "auto",
     });
 
-    // CodeMirror
-    const custom_css = CodeMirror.fromTextArea(document.getElementById("custom_css"), {
-        lineNumbers: true,
-        mode: "css",
-        theme: theme,
-        indentUnit: 2,
-    });
-    custom_css.setSize(300, 100);
-    custom_css.getWrapperElement().style.resize = "both";
+    // Every text area of the settings becomes an editor
+    attach_settings_codemirror_editors();
 });
 
 // Triggers a file download for the given export type by fetching the PHP endpoint as a blob and simulating a click on a temporary hidden download link, since a plain navigation would just open the response in the browser tab instead of downloading it
-async function export_data(trigger, type) {
-    disable_button(trigger);
-    const url = `/plugins/${plugin}/php/export.php?type=${type}`;
-    try {
-        const response = await fetch(url);
-        if (!response.ok) return;
-        const blob = await response.blob();
-        // Creates a temporary local URL pointing to the downloaded blob data, this is what the hidden link actually points to
-        const object_url = URL.createObjectURL(blob);
-        // Extracts the filename the server generated from the Content-Disposition header, falls back to a generic name if the header is missing or malformed
-        const filename = response.headers.get("Content-Disposition")?.split("filename=")[1] ?? `export_${type}`;
-        document.body.insertAdjacentHTML("beforeend", `<a id="tmp-export-link" href="${object_url}" download="${filename}" style="display:none;"></a>`);
-        document.getElementById("tmp-export-link").click();
-        document.getElementById("tmp-export-link").remove();
-        // Releases the temporary blob URL from memory now that the download has been triggered
-        URL.revokeObjectURL(object_url);
-    } catch (error) {
-        console.error("❌ Export error:", error);
-    }
+function export_data(trigger, type) {
+    run_button_action(trigger, async () => {
+        try {
+            const response = await fetch(`/plugins/${plugin}/php/export.php?type=${type}`);
+            if (!response.ok)
+                return;
+
+            const blob = await response.blob();
+
+            // Creates a temporary local URL pointing to the downloaded blob data, this is what the hidden link actually points to
+            const object_url = URL.createObjectURL(blob);
+
+            // Extracts the filename the server generated from the Content-Disposition header, falls back to a generic name if the header is missing or malformed
+            const filename = response.headers.get("Content-Disposition")?.split("filename=")[1] ?? `export_${type}`;
+            document.body.insertAdjacentHTML("beforeend", `<a id="tmp-export-link" href="${object_url}" download="${filename}" style="display:none;"></a>`);
+            document.getElementById("tmp-export-link").click();
+            document.getElementById("tmp-export-link").remove();
+
+            // Releases the temporary blob URL from memory now that the download has been triggered
+            URL.revokeObjectURL(object_url);
+        } catch (error) {
+            console.error("❌ Export error:", error);
+        }
+    });
 }
 
-// Shows a shared warning style confirmation dialog before running a destructive action, the callback only runs if the user actually confirms
-function confirmation_swal(title, text, callback) {
-    swal({
+// Asks for confirmation before a destructive action, resolves to true only if the user confirms
+async function confirmation_swal(title, html) {
+    const answer = await swal2.fire({
         title: title,
-        text: text,
-        html: true,
-        type: "warning",
+        html: html,
+        icon: "warning",
         showCancelButton: true,
         confirmButtonText: "Yes",
-        cancelButtonText: "No",
-        closeOnConfirm: false,
-        dangerMode: true,
-        customClass: "swal-responsive-fix",
-    }, function(confirm) {
-        if (!confirm) return;
-        callback();
+        cancelButtonText: "No"
     });
+    return answer.isConfirmed;
+}
+
+// Shows a waiting dialog while a request runs, the next dialog replaces it
+function loading_swal(title, text) {
+    swal2.fire({
+        title: title,
+        text: text,
+        icon: "info",
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        didOpen: () => swal2.showLoading()
+    });
+}
+
+// Sends one action of the Miscellaneous tab and returns its answer, null after a failed request or a refused action,
+// whose error dialog is already shown
+async function post_settings_action(data) {
+    try {
+        const answer = await post_action('web_settings_page_actions', data);
+
+        if (answer.success)
+            return answer;
+
+        swal2.fire({ title: "Error", text: answer.error || "Something went wrong.", icon: "error" });
+    } catch (error) {
+        show_request_error(error);
+    }
+
+    return null;
 }
 
 // Resets either the plugin configuration or the categories file back to their defaults on the server, after the user confirms the destructive action
 function reset_plugin_data(trigger, type) {
-    disable_button(trigger);
-    const title = "Are you sure?"
-    let text;
-    switch (type) {
-        case "config":
-            text = "Do you really want to reset the configuration to default?<br>This action cannot be undone!";
-            break;
-        case "categories":
-            text = "Do you really want to reset all categories?<br>This action cannot be undone!";
-            break;
-        default:
-            console.error("Invalid type:", type);
-            return;
-    }
+    const questions = {
+        config: "Do you really want to reset the configuration to default?<br>This action cannot be undone!",
+        categories: "Do you really want to reset all categories?<br>This action cannot be undone!"
+    };
 
-    confirmation_swal(title, text, async function() {
-        try {
-            const response = JSON.parse(await $.post(`/plugins/${plugin}/php/config_reset.php`, {
-                type: type
-            }));
-            if (response.error)
-                throw new Error(response.error);
-            else if (response.success)
-                swal("Success", response.success, "success");
-            else if (response.warning)
-                swal("Warning", response.warning, "warning");
-            else
-                throw new Error("Invalid response from server");
-        } catch (error) {
-            console.error("❌ Error:", error);
-            swal("Error", error || "An unknown error occurred.", "error");
-        }
+    run_button_action(trigger, async () => {
+        if (!await confirmation_swal("Are you sure?", questions[type]))
+            return;
+
+        const answer = await post_settings_action({ action: 'reset_plugin_data', type: type });
+        if (!answer)
+            return;
+
+        if (answer.warning)
+            swal2.fire({ title: "Warning", text: answer.warning, icon: "warning" });
+        else
+            toast2.fire({ title: "Reset", icon: "success" });
     });
 }
 
+// Deletes the temporary folder of User Scripts after the user confirms, the server refuses while a script is in it
 function delete_tmp_userscripts(trigger) {
-    disable_button(trigger);
-    confirmation_swal(
-        "Are you sure?",
-        "Do you really want to delete the /tmp/user.scripts/ folder?<br>This action cannot be undone!",
-        async function() {
-            try {
-                const response = JSON.parse(await $.post(`/plugins/${plugin}/php/tmp_delete.php`));
-                if (response.error)
-                    throw new Error(response.error);
+    run_button_action(trigger, async () => {
+        if (!await confirmation_swal("Are you sure?", "Do you really want to delete the /tmp/user.scripts/ folder?<br>This action cannot be undone!"))
+            return;
 
-                swal("Success", "The folder was deleted successfully.", "success");
-            } catch (error) {
-                console.error("❌ Error:", error);
-                swal("Error", error || "An unknown error occurred.", "error");
-            }
-        }
-    );
+        if (await post_settings_action({ action: 'delete_temp_folder' }))
+            toast2.fire({ title: "Folder deleted", icon: "success" });
+    });
 }
 
-async function delete_description_files_without_description(trigger) {
-    disable_button(trigger);
-    confirmation_swal(
-        "Are you sure?",
-        "Do you really want to delete description files without description?<br>This action cannot be undone!",
-        async function() {
-            try {
-                swal({
-                    title: "Please wait...",
-                    text: "Deleting description files without description.",
-                    type: "info",
-                });
+// Deletes the description files that only hold the placeholder text of User Scripts and lists them afterwards
+function delete_description_files_without_description(trigger) {
+    run_button_action(trigger, async () => {
+        if (!await confirmation_swal("Are you sure?", "Do you really want to delete description files without description?<br>This action cannot be undone!"))
+            return;
 
-                const response = JSON.parse(await $.post(`/plugins/${plugin}/php/delete_description_files_without_description.php`));
-                if (response.error)
-                    throw new Error(response.error);
+        loading_swal("Please wait...", "Deleting description files without description.");
 
-                // Determine the icon and message based on the results
-                const icon = response.deleted_files.length > 0 ? "success" : "info";
-                const message = response.deleted_files.length > 0
-                    ? `The following description files were deleted:\n\n${response.deleted_files.map(file => `${file}`).join("\n")}`
-                    : "No description files without description were found.";
+        const answer = await post_settings_action({ action: 'delete_empty_descriptions' });
+        if (!answer)
+            return;
 
-                swal({
-                    title: icon === "success" ? "Success" : "Info",
-                    text: message,
-                    type: icon,
-                    customClass: "swal-responsive-fix",
-                });
-            } catch (error) {
-                console.error("❌ Error:", error);
-                swal("Error", error || "An unknown error occurred.", "error");
-            }
-        }
-    );
-}
-
-async function get_not_matching_scriptnames(trigger) {
-    disable_button(trigger);
-    try {
-        swal({
-            title: "Please wait...",
-            text: "Checking for script folders that do not match their 'name' file.",
-            type: "info"
-        });
-
-        const response = JSON.parse(await $.get(`/plugins/${plugin}/php/get_not_matching_scriptnames.php`));
-        if (response.error)
-            throw new Error(response.error);
-
-        // Create list items for not matching script names
-        if (response.not_matching.length > 0) {
-            // Builds one list item per mismatched folder, escaping both names since they come directly from the filesystem and could contain HTML unsafe characters
-            const not_matching = response.not_matching.map(folder => {
-                const safe_old_name = escape_html(folder.old_name);
-                const safe_new_name = escape_html(folder.new_name);
-                return `<li>"${safe_old_name}" <span class="li-arrow">→</span> "${safe_new_name}"</li>`;
-            }).join("");
-
-            swal({
-                title: "Not Matching Script Names",
-                text: `
-                    The following script folders do not match their 'name' file:<br><br>
-                    <ul id="ul-output"><li class="li-headline">Folder Name → Name of Script</li>${not_matching}</ul>
-                `,
-                html: true,
-                type: "info",
-                customClass: "swal-responsive-fix",
-            });
-        }
+        // The file names stay plain text, swal.css keeps their line breaks
+        if (answer.deleted_files.length > 0)
+            swal2.fire({ title: "Success", text: `The following description files were deleted:\n\n${answer.deleted_files.join("\n")}`, icon: "success" });
         else
-        swal({
-            title: "No mismatches found",
-            text: `All folder names correctly match their corresponding script names.`,
-            type: "success"
-        });
-    } catch (error) {
-        console.error("❌ Error:", error);
-        swal("Error", error || "An unknown error occurred.", "error");
-    }
+            swal2.fire({ title: "Info", text: "No description files without description were found.", icon: "info" });
+    });
 }
 
-async function get_duplicate_scriptnames(trigger) {
-    disable_button(trigger);
-    try {
-        swal({
-            title: "Please wait...",
-            text: "Checking for duplicate script names.",
-            type: "info"
-        });
+// Lists the script folders whose name does not match the name of their script
+function get_not_matching_scriptnames(trigger) {
+    run_button_action(trigger, async () => {
+        loading_swal("Please wait...", "Checking for script folders that do not match their 'name' file.");
 
-        const response = JSON.parse(await $.get(`/plugins/${plugin}/php/get_duplicate_scriptnames.php`));
-        if (response.error)
-            throw new Error(response.error);
+        const answer = await post_settings_action({ action: 'find_mismatched_names' });
+        if (!answer)
+            return;
 
-        // Determine the icon and message based on the results
-        const icon = Object.keys(response.duplicates).length > 0 ? "success" : "info";
-        let message = Object.keys(response.duplicates).length > 0
-            ? "The following script names are duplicated:<br><br>"
-            : "No duplicate script names found.";
-
-        // Build the message with script names and folder names
-        if (Object.keys(response.duplicates).length > 0) {
-            // Builds a nested list per duplicated name, an outer <ul> holding the script name as headline and an inner <li> for every folder that uses that name, both name and folder are escaped since they come directly from the filesystem
-            message += `<ul id="ul-output">`;
-            for (const [script_name, folders] of Object.entries(response.duplicates)) {
-                const safe_script_name = escape_html(script_name);
-                message += `<ul><li class="li-headline">Name: ${safe_script_name}</li>`;
-                folders.forEach(folder => {
-                    const safe_folder = escape_html(folder);
-                    message += `<li>&nbsp;- ${safe_folder}</li>`;
-                });
-                message += `</ul></li>`;
-            }
+        if (answer.not_matching.length === 0) {
+            swal2.fire({ title: "No mismatches found", text: "All folder names correctly match their corresponding script names.", icon: "success" });
+            return;
         }
 
-        swal({
-            title: "Duplicate Script Names",
-            text: message,
-            html: true,
-            type: icon
+        // One list item per folder, both names come from the file system and are escaped
+        let items_html = '';
+
+        for (const folder of answer.not_matching)
+            items_html = `${items_html}<li>"${escape_html(folder.old_name)}" <span class="li-arrow">→</span> "${escape_html(folder.new_name)}"</li>`;
+
+        swal2.fire({
+            title: "Not Matching Script Names",
+            html: `
+                The following script folders do not match their 'name' file:<br><br>
+                <ul id="ul-output"><li class="li-headline">Folder Name → Name of Script</li>${items_html}</ul>
+            `,
+            icon: "info"
         });
-    } catch (error) {
-        console.error("❌ Error:", error);
-        swal("Error", error.message || "An unknown error occurred.", "error");
-    }
+    });
 }
 
-// Disables a trigger button and strips its inline onclick handler, prevents the same action from being fired again while it is already running
-function disable_button(trigger) {
-    const btn = $(trigger);
-    btn.prop("disabled", true);
-    btn.removeAttr("onclick");
+// Lists every script name that several script folders use, with the folders below each name
+function get_duplicate_scriptnames(trigger) {
+    run_button_action(trigger, async () => {
+        loading_swal("Please wait...", "Checking for duplicate script names.");
+
+        const answer = await post_settings_action({ action: 'find_duplicate_names' });
+        if (!answer)
+            return;
+
+        const duplicates = Object.entries(answer.duplicates);
+
+        if (duplicates.length === 0) {
+            swal2.fire({ title: "Duplicate Script Names", text: "No duplicate script names found.", icon: "info" });
+            return;
+        }
+
+        // One inner list per name with every folder that uses it, names and folders come from the file system and are escaped
+        let lists_html = '';
+
+        for (const [script_name, folders] of duplicates) {
+            let folders_html = '';
+
+            for (const folder of folders)
+                folders_html = `${folders_html}<li>&nbsp;- ${escape_html(folder)}</li>`;
+
+            lists_html = `${lists_html}<ul><li class="li-headline">Name: ${escape_html(script_name)}</li>${folders_html}</ul>`;
+        }
+
+        swal2.fire({
+            title: "Duplicate Script Names",
+            html: `The following script names are duplicated:<br><br><ul id="ul-output">${lists_html}</ul>`,
+            icon: "success"
+        });
+    });
 }

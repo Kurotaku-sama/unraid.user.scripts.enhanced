@@ -9,7 +9,7 @@ let order_dialog_categories = [];
 let order_sortable_instances = [];
 
 // Opens a drag and drop dialog showing the entire nested category tree at once, categories can be reordered within their level or reparented into a different category, or out to the top level
-function open_change_order_dialog() {
+async function open_change_order_dialog() {
     // Deep clone so dragging and dropping inside the dialog never mutates the live tree before the user actually confirms
     order_dialog_categories = structuredClone(categories);
 
@@ -19,42 +19,40 @@ function open_change_order_dialog() {
         <div id="category-order-root" class="category-order-list">${html_tree}</div>
     `;
 
-    swal({
+    // The dialog stays open until the save succeeds, the Sortable instances live exactly as long as the dialog
+    const answer = await swal2.fire({
         title: "Change Category Order",
-        text: html,
-        html: true,
+        html: html,
         showCancelButton: true,
         confirmButtonText: "Save",
         cancelButtonText: "Cancel",
-        closeOnConfirm: false,
-        customClass: "swal-responsive-fix category-order-swal",
-    }, async function(confirm) {
-        if (!confirm) {
-            destroy_order_sortables();
-            return swal.close();
-        }
+        customClass: { popup: "category-order-swal" },
+        didOpen: () => {
+            initialize_order_sortables();
+            update_order_sublist_visibility();
+        },
+        didDestroy: destroy_order_sortables,
+        preConfirm: async () => {
+            // Rebuilds the final tree straight from the current DOM order, this always reflects every drag operation performed during the dialog session regardless of how many drops happened
+            const root_list = document.getElementById("category-order-root");
+            const category_map = build_category_id_map(order_dialog_categories);
+            const new_tree = build_tree_from_order_dom(root_list, category_map);
+            const previous_categories_backup = structuredClone(categories);
 
-        // Rebuilds the final tree straight from the current DOM order, this always reflects every drag operation performed during the dialog session regardless of how many drops happened
-        const root_list = document.getElementById("category-order-root");
-        const category_map = build_category_id_map(order_dialog_categories);
-        const new_tree = build_tree_from_order_dom(root_list, category_map);
-        const previous_categories_backup = structuredClone(categories);
+            categories = new_tree;
 
-        categories = new_tree;
+            if (!await perform_save()) {
+                categories = previous_categories_backup;
+                return false;
+            }
 
-        const save_success = await perform_save();
-        destroy_order_sortables();
-
-        if (save_success) {
             // Relocates the existing category elements to match the newly saved order instead of recreating them, preserving already rendered script rows
             apply_category_tree_dom_order(categories);
-            swal.close();
-        } else
-            categories = previous_categories_backup;
+        }
     });
 
-    initialize_order_sortables();
-    update_order_sublist_visibility();
+    if (answer.isConfirmed)
+        toast2.fire({ title: "Category order saved", icon: "success" });
 }
 
 // Recursively builds the nested list markup for the order dialog, every category always gets its own sublist container regardless of depth, so Sortable can move a category back out of it later, the container is only visually hidden inline once the maximum depth is reached, the row itself gets its bottom corners rounded in that case since no sublist will visually attach below it
@@ -71,7 +69,7 @@ function build_order_html_tree(list, depth) {
         html += `
             <div class="category-order-item" data-category="${category.id}">
                 <div class="category-order-row" ${row_radius_style}>
-                    <span class="category-order-handle">⋮ ⋮</span>
+                    <span class="category-order-handle">⋮⋮</span>
                     <span class="category-order-name">${safe_name}</span>
                 </div>
                 <div class="category-order-sublist" data-parent="${category.id}" ${sublist_hidden_style}>${html_children}</div>

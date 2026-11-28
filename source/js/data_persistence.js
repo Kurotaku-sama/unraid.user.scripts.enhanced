@@ -12,7 +12,7 @@ async function perform_save(categories_to_save) {
         await new Promise(resolve => setTimeout(resolve, 100));
 
     if (can_save === false) {
-        swal("Save not possible", "The categories had changed on another instance, reload the page to be able to save again!", "error");
+        swal2.fire({ title: "Save not possible", text: "The categories had changed on another instance, reload the page to be able to save again!", icon: "error" });
         return false;
     }
 
@@ -25,17 +25,16 @@ async function perform_save(categories_to_save) {
 
         if (JSON.stringify(fetched_categories) !== JSON.stringify(original_categories)) {
             can_save = false;
-            swal({
+            // Not awaited, so a dialog that is waiting for this save can react to the false result right away
+            swal2.fire({
                 title: "Conflict Detected",
                 text: "The categories have been modified already. Reload the page otherwise you can't save.",
-                html: true,
-                type: "warning",
+                icon: "warning",
                 showCancelButton: true,
                 confirmButtonText: "Reload Page",
-                cancelButtonText: "Cancel",
-                dangerMode: true
-            }, function(confirm) {
-                if (confirm)
+                cancelButtonText: "Cancel"
+            }).then(answer => {
+                if (answer.isConfirmed)
                     location.reload();
             });
             return false;
@@ -60,17 +59,16 @@ async function perform_save(categories_to_save) {
 // Used by the initial page load and by perform_save's conflict check, the caller decides when it is safe to persist a correction, persisting it before original_categories is assigned would make the conflict check above compare against a stale empty snapshot and raise a false "Conflict Detected" warning
 async function load_and_normalize_categories() {
     try {
-        const data = await $.getJSON(`/plugins/${plugin}/php/categories_load.php`);
+        const answer = await post_action('web_categories_actions', { action: 'load_categories' });
 
-        // Check if the response contains an error
-        if (data.error)
-            throw new Error(data.error); // Throw an error with the server error message
+        if (!answer.success)
+            throw new Error(answer.error);
 
-        // Handle warnings if present
-        if (data.warning)
-            swal({title: "Warning", text: data.warning, icon: "warning"});
+        // A corrupted file was backed up and replaced by an empty one, the person learns where the old one went
+        if (answer.warning)
+            swal2.fire({ title: "Warning", text: answer.warning, icon: "warning" });
 
-        return normalize_category_level(Array.isArray(data.data) ? data.data : []);
+        return normalize_category_level(Array.isArray(answer.categories) ? answer.categories : []);
     } catch (error) {
         // If the request was canceled by the browser → Do NOT display
         if (error.status === 0 && error.readyState === 0) {
@@ -79,32 +77,32 @@ async function load_and_normalize_categories() {
         }
 
         console.error("❌ Load error:", error);
-        swal("Load Failed", error || "An unknown error occurred while loading categories.", "error");
+        swal2.fire({ title: "Load Failed", text: get_error_message(error), icon: "error" });
         return { list: [], changed: false };
     }
 }
 
 async function categories_save(categories_to_save) {
     if (can_save === false) {
-        swal("Save not possible", "The categories had changed on another instance, reload the page to be able to save again!", "error");
+        swal2.fire({ title: "Save not possible", text: "The categories had changed on another instance, reload the page to be able to save again!", icon: "error" });
         return false;
     }
 
     try {
         // Use the passed categories or fall back to the global `categories` variable
         const categories_data = JSON.stringify(categories_to_save || categories);
-        const response = JSON.parse(await $.post(`/plugins/${plugin}/php/categories_save.php`, {
+        const answer = await post_action('web_categories_actions', {
+            action: 'save_categories',
             categories: categories_data
-        }));
+        });
 
-        // Check if the response contains an error
-        if (response.error)
-            throw new Error(response.error); // Throw an error with the server error message
+        if (!answer.success)
+            throw new Error(answer.error);
 
         return true;
     } catch (error) {
         console.error("❌ Save error:", error);
-        swal("Save Failed", error || "An unknown error occurred while saving categories.", "error");
+        swal2.fire({ title: "Save Failed", text: get_error_message(error), icon: "error" });
         return false;
     }
 }

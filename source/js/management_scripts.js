@@ -53,7 +53,7 @@ function build_script_item_html(script_id, script_name) {
 
     const html = `
         <div class="category-settings-script-item" data-script-id="${script_id}">
-            <span class="category-settings-script-handle">⋮ ⋮</span>
+            <span class="category-settings-script-handle">⋮⋮</span>
             <span class="category-settings-script-name" title="${safe_title}">${safe_truncated_text}</span>
         </div>
     `;

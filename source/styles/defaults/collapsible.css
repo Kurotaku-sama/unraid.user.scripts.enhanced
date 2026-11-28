@@ -1,0 +1,113 @@
+/* ========================
+   Collapsible Elements
+   ======================== */
+
+/* Parts of a page that open and close with an animation. Every plugin ships this exact file.
+   js/defaults/collapsible.js switches them, the class expanded always means open.
+
+   1. With a header that opens and closes it:
+   <div class="collapsible">
+       <div class="collapsible-header" onclick="toggle_collapsible(this)">
+           Title <i class="fa fa-chevron-right collapsible-arrow"></i>
+       </div>
+       <div class="collapsible-body">
+           <div class="collapsible-content">...</div>
+       </div>
+   </div>
+
+   2. Without a header, opened by the script (e.g. rows that belong to a chosen option):
+   <div class="collapsible-body">
+       <div class="collapsible-content">...</div>
+   </div>
+   A header somewhere else gets the class expanded as well, so its arrow turns with it.
+
+   3. Preview, closed it shows only its first part (e.g. the first rows of a list):
+   <div class="collapsible-preview">...</div>
+   The script sets the closed height as --collapsible-preview-height, see get_collapsible_preview_height().
+
+   collapsible-fade on .collapsible or .collapsible-body fades the content in and out while it slides. */
+.collapsible {}
+
+.collapsible-header {
+    cursor: pointer;
+}
+
+/* The arrow points right while closed and turns down while open */
+.collapsible-arrow {
+    transition: transform 0.2s;
+}
+
+.collapsible.expanded > .collapsible-header .collapsible-arrow,
+.collapsible-header.expanded .collapsible-arrow {
+    transform: rotate(90deg);
+}
+
+/* ========================
+   Sliding Body
+   ======================== */
+
+/* The grid row grows from 0fr to 1fr, which animates to the real height of the content without measuring it.
+   The transition also covers padding, so a body that gets a padding only while open slides it in as well. */
+.collapsible-body {
+    display: grid;
+    grid-template-rows: 0fr;
+
+    transition:
+        grid-template-rows 0.3s ease-in-out,
+        padding 0.3s ease-in-out,
+        opacity 0.3s ease;
+}
+
+.collapsible.expanded > .collapsible-body,
+.collapsible-body.expanded {
+    grid-template-rows: 1fr;
+}
+
+/* min-height 0 lets the closed row shrink below the height of the content.
+   Vertical padding belongs to an element inside it, here it would stay visible when closed. */
+.collapsible-content {
+    min-height: 0;
+    overflow: hidden;
+}
+
+.collapsible-fade > .collapsible-body,
+.collapsible-body.collapsible-fade {
+    opacity: 0;
+}
+
+.collapsible-fade.expanded > .collapsible-body,
+.collapsible-body.collapsible-fade.expanded {
+    opacity: 1;
+}
+
+/* ========================
+   Preview
+   ======================== */
+
+/* Closed it is cut at the preview height and its last line fades out, so it is clear that more follows */
+.collapsible-preview {
+    overflow: hidden;
+    max-height: var(--collapsible-preview-height, none);
+    transition: max-height 0.3s ease-in-out;
+}
+
+.collapsible-preview:not(.expanded) {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent 100%);
+}
+
+.collapsible-preview.expanded {
+    max-height: none;
+}
+
+/* ========================
+   Without Animation
+   ======================== */
+
+/* Set for a moment by the script, the element changes at once */
+.collapsible-instant > .collapsible-body,
+.collapsible-body.collapsible-instant,
+.collapsible-instant > .collapsible-header .collapsible-arrow,
+.collapsible-preview.collapsible-instant {
+    transition: none;
+}

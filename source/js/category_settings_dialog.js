@@ -3,7 +3,7 @@
 // ========================
 
 // Opens the settings dialog for a category, containing renaming, expanded state, view mode, subcategory position, script assignment via drag and drop, subcategory creation, advanced options and deletion
-function open_category_settings(category) {
+async function open_category_settings(category) {
     const category_scripts = get_userscripts_category(category);
     const uncategorized_scripts = get_userscripts_uncategorized();
 
@@ -24,47 +24,47 @@ function open_category_settings(category) {
 
     // Category name input
     const html_category_name = `
-            <dl>
-                <dt>Category Name:</dt>
-                <dd><input type="text" id="category-settings-name-input" class="swal-force-visible" ${name_maxlength_attr} value="${safe_name}"></dd>
-            </dl>`;
+            <div class="setting-row">
+                <div class="setting-label">Category Name:</div>
+                <div class="setting-value"><input type="text" id="category-settings-name-input" ${name_maxlength_attr} value="${safe_name}"></div>
+            </div>`;
 
     // Default expanded state
     const html_expanded = `
-            <dl>
-                <dt>Expanded by default:</dt>
-                <dd>
+            <div class="setting-row">
+                <div class="setting-label">Expanded by default:</div>
+                <div class="setting-value">
                     <select id="category-settings-expanded-select" class="narrow">
                         <option value="no" ${category.expanded === "no" ? "selected" : ""}>No</option>
                         <option value="yes" ${category.expanded === "yes" ? "selected" : ""}>Yes</option>
                     </select>
-                </dd>
-            </dl>`;
+                </div>
+            </div>`;
 
     // Category view mode
     const html_view_mode = `
-            <dl>
-                <dt>View Mode:</dt>
-                <dd>
+            <div class="setting-row">
+                <div class="setting-label">View Mode:</div>
+                <div class="setting-value">
                     <select id="category-settings-viewmode-select" class="narrow">
                         <option value="list" ${category.view_mode === "list" ? "selected" : ""}>List</option>
                         <option value="panel" ${category.view_mode === "panel" ? "selected" : ""}>Panel</option>
                     </select>
-                </dd>
-            </dl>`;
+                </div>
+            </div>`;
 
     // Subcategory position selector
     const html_subcategory_position = can_have_subcategories ? `
-            <dl>
-                <dt>Subcategory Position:</dt>
-                <dd>
-                    <select id="category-settings-subposition-select" class="narrow">
+            <div class="setting-row">
+                <div class="setting-label">Subcategory Position:</div>
+                <div class="setting-value">
+                    <select id="category-settings-subposition-select">
                         <option value="default" ${category.subcategory_position === "default" ? "selected" : ""}>Default</option>
                         <option value="above" ${category.subcategory_position === "above" ? "selected" : ""}>Above Scripts</option>
                         <option value="below" ${category.subcategory_position === "below" ? "selected" : ""}>Below Scripts</option>
                     </select>
-                </dd>
-            </dl>` : "";
+                </div>
+            </div>` : "";
 
     // Script lists
     const html_scripts = `
@@ -87,10 +87,10 @@ function open_category_settings(category) {
 
     // Custom classes input
     const html_custom_classes = `
-                    <dl>
-                        <dt>Custom Classes:</dt>
-                        <dd><input type="text" id="category-settings-class-input" class="swal-force-visible" ${class_maxlength_attr} value="${safe_custom_class}"></dd>
-                    </dl>`;
+                    <div class="setting-row">
+                        <div class="setting-label">Custom Classes:</div>
+                        <div class="setting-value"><input type="text" id="category-settings-class-input" ${class_maxlength_attr} value="${safe_custom_class}"></div>
+                    </div>`;
 
     // Advanced options section
     const html_advanced_options = `
@@ -117,28 +117,26 @@ function open_category_settings(category) {
         </div>
     `;
 
-    swal({
+    // The dialog stays open until the save succeeds, the Sortable instances live exactly as long as the dialog
+    const answer = await swal2.fire({
         title: "Category Settings",
-        text: html,
-        html: true,
+        html: html,
         showCancelButton: true,
         confirmButtonText: "Save",
         cancelButtonText: "Cancel",
-        closeOnConfirm: false,
-        customClass: "swal-responsive-fix category-settings-swal"
-    }, async function (confirm) {
-        if (!confirm) {
-            destroy_script_sortables();
-            return swal.close();
-        }
-
-        const success = await save_category_settings(category);
-        if (success) {
-            destroy_script_sortables();
-            swal.close();
-        }
+        // Two script lists side by side and the settings rows need more room than the usual 480 pixels
+        width: 700,
+        didOpen: () => bind_category_settings_events(category),
+        didDestroy: destroy_script_sortables,
+        preConfirm: () => save_category_settings(category)
     });
 
+    if (answer.isConfirmed)
+        toast2.fire({ title: "Category saved", icon: "success" });
+}
+
+// Sets up drag and drop and every control inside the open category settings dialog
+function bind_category_settings_events(category) {
     const category_list = document.getElementById("category-settings-category-scripts-list");
     const uncategorized_list = document.getElementById("category-settings-uncategorized-scripts-list");
     initialize_script_sortables([category_list, uncategorized_list]);
@@ -147,15 +145,9 @@ function open_category_settings(category) {
         event.target.nextElementSibling.classList.toggle("expanded");
     });
 
-    document.getElementById("category-settings-delete-button").addEventListener("click", () => {
-        destroy_script_sortables();
-        request_delete_category(category);
-    });
-
-    document.getElementById("category-settings-create-subcategory-button")?.addEventListener("click", () => {
-        destroy_script_sortables();
-        add_category(category.id);
-    });
+    // Both buttons open their own dialog, which replaces this one
+    document.getElementById("category-settings-delete-button").addEventListener("click", () => request_delete_category(category));
+    document.getElementById("category-settings-create-subcategory-button")?.addEventListener("click", () => add_category(category.id));
 
     // Sanitizes the custom class input live while typing, since directly overwriting event.target.value resets the caret to the end of the field, the caret position is manually recalculated and restored based on how many characters were stripped out
     document.getElementById("category-settings-class-input").addEventListener("input", event => {
@@ -256,24 +248,20 @@ async function save_category_settings(category) {
 }
 
 // Opens a confirmation dialog before deleting a category, reopens the settings dialog if the deletion is canceled
-// closeOnConfirm is disabled and swal.close() is only called once delete_category actually resolves, mirroring save_category_settings above, this keeps the dialog open for the whole async duration of the delete instead of letting it auto-close immediately on click, which previously caused a conflict dialog raised by perform_save inside delete_category to get caught mid-close and dismissed instantly
-function request_delete_category(category) {
-    swal({
+// The dialog stays open until delete_category resolves, an error dialog from perform_save replaces it without a dismiss reason, so only a real dismissal reopens the settings
+async function request_delete_category(category) {
+    const answer = await swal2.fire({
         title: "Are you sure?",
-        text: `Do you really want to delete the category "${escape_html(category.name)}"?<br>This will also delete all its subcategories.<br>This action cannot be undone!`,
-        html: true,
-        type: "warning",
+        html: `Do you really want to delete the category "${escape_html(category.name)}"?<br>This will also delete all its subcategories.<br>This action cannot be undone!`,
+        icon: "warning",
         showCancelButton: true,
         confirmButtonText: "Yes",
         cancelButtonText: "No",
-        dangerMode: true,
-        closeOnConfirm: false
-    }, async function (confirm) {
-        if (!confirm)
-            return open_category_settings(category);
-
-        const success = await delete_category(category);
-        if (success)
-            swal.close();
+        preConfirm: () => delete_category(category)
     });
+
+    if (answer.isConfirmed)
+        toast2.fire({ title: "Category deleted", text: category.name, icon: "success" });
+    else if (answer.dismiss)
+        open_category_settings(category);
 }

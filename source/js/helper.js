@@ -27,17 +27,6 @@ function wait_for_element(selector, container = document.documentElement) {
     })
 }
 
-function escape_html(string) {
-    const map = {
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-    };
-    return string.replace(/[&<>"']/g, character => map[character]);
-}
-
 // Wires up an element so left click navigates in the same tab and middle click opens the target url in a new tab
 function bind_click_navigation(selector, url) {
     document.querySelector(selector).addEventListener("mousedown", event => {
@@ -164,6 +153,7 @@ function generate_unique_category_id() {
 // Opens a popup explaining the custom cron schedule format, content is static and therefore safe to hardcode without escaping
 function open_cron_info() {
     const html = `
+        <div class="cron-info">
         Custom schedule format (standard cron entry):<br>
         <tt>┌───────────── minute (0 - 59)<br></tt>
         <tt>│ ┌───────────── hour (0 - 23)<br></tt>
@@ -175,17 +165,16 @@ function open_cron_info() {
         <tt>│ │ │ │ │<br></tt>
         <tt>* * * * *</tt><br>
         See <a href="https://en.wikipedia.org/wiki/Cron" target="_blank">here</a> for examples, or <a href="https://crontab.guru/" target="_blank">here</a> for an online generator.
+        </div>
     `;
 
-    swal({
+    swal2.fire({
         title: "What is Cron",
-        text: html,
-        html: true,
-        customClass: "swal-responsive-fix cron-info-swal",
+        html: html
     });
 }
 
-// Rebuilds the original "User Scripts" credits popup as a native styled swal, content is static and mirrors the original plugin's tooltip exactly
+// Rebuilds the original "User Scripts" credits popup as a native styled dialog, content is static and mirrors the original plugin's tooltip exactly
 function open_credits() {
     const html = `
         <table align="center" style="background-color:initial;">
@@ -204,11 +193,11 @@ function open_credits() {
         <a href="https://forums.lime-technology.com/topic/48286-plugin-ca-user-scripts/" target="_blank">Plugin Support Thread</a>
     `;
 
-    swal({
+    swal2.fire({
         title: "CA User Scripts",
-        text: html,
-        html: true,
+        html: html,
         imageUrl: `/plugins/user.scripts/images/user.scripts.png`,
-        customClass: "swal-responsive-fix",
+        imageWidth: 80,
+        imageHeight: 80
     });
 }

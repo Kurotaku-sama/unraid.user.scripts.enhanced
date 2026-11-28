@@ -5,9 +5,32 @@ It provides additional features and improved interface for managing user scripts
 
 **Important**: The original [User Scripts plugin](https://forums.unraid.net/topic/48286-plugin-ca-user-scripts/) must be installed!
 
+<p align="center">
+  <img src="images/screenshots/page_userscripts.png" alt="The User Scripts page with categories" width="900">
+</p>
+
 **If you like my work feel free to support me on:**<br>
 [![PayPal](https://img.shields.io/badge/PayPal-8A2BE2?style=for-the-badge&logo=paypal&labelColor=9370DB)](https://paypal.me/kurotaku1337)
 [![Ko-fi](https://img.shields.io/badge/Kofi-8A2BE2?style=for-the-badge&logo=ko-fi&labelColor=9370DB)](https://ko-fi.com/kurotaku1337)
+
+---
+
+## Screenshots
+
+<details>
+<summary><strong>Categories Settings</strong>: categories, view modes and order</summary>
+<img src="images/screenshots/page_settings_1.png" alt="The categories settings page" width="900">
+</details>
+
+<details>
+<summary><strong>Export Settings</strong>: export scripts as stored or as .sh files</summary>
+<img src="images/screenshots/page_settings_2.png" alt="The export settings page" width="900">
+</details>
+
+<details>
+<summary><strong>Miscellaneous Settings</strong>: clean interface, custom CSS and more</summary>
+<img src="images/screenshots/page_settings_3.png" alt="The miscellaneous settings page" width="900">
+</details>
 
 ---
 
@@ -38,26 +61,14 @@ You can either install it from the Community Applications in your Unraid Server 
 - **Clean Interface**: Hide unwanted elements to reduce page size
 - **Custom CSS**: Adjust the appearance to match your theme
 - **Export**: Export your scripts as they are stored on your drive or directly as usable .sh files
-- **Bugfixes**: this fixes some bugs that are in the User Scripts Plugin
-- **And a much more**
-
-*Enhanced Userscripts interface*<br>
-![UserScripts Page](images/page_userscripts.png)
-
-*Categories Settings interface*<br>
-![Categories Settings Page](images/page_settings_1.png)
-
-*Export Settings interface*<br>
-![Export Settings Page](images/page_settings_2.png)
-
-*Miscellaneous Settings interface*<br>
-![Misc Settings Page](images/page_settings_3.png)
+- **Bugfixes**: Fixes some bugs of the original User Scripts plugin
+- **And much more**
 
 ---
 
-## Disclaimer
+## Support
 
-This plugin is provided as-is without warranty. The developer cannot be held responsible for any data loss or system instability. Always maintain backups of important scripts and configurations.
+For support or bug reports, check out the [Unraid forum thread](https://forums.unraid.net/topic/191294-plugin-user-scripts-enhanced/), open an [issue on GitHub](https://github.com/Kurotaku-sama/unraid.user.scripts.enhanced/issues) or contact me via Discord: **Kurotaku**. Please describe the exact steps to reproduce the problem, add your Unraid version and, if possible, logs or screenshots of the error.
 
 ---
 
@@ -72,15 +83,23 @@ You can restore them by placing the backed-up files into
 
 ---
 
+## Disclaimer
+
+This plugin is provided as-is without warranty. The developer cannot be held responsible for any data loss or system instability. Always maintain backups of important scripts and configurations.
+
+---
+
 ## Libraries Used
 
 - **[CodeMirror](https://codemirror.net/)**
   Used to provide a clean, responsive, syntax-highlighted editor for the *Custom CSS* field, making it easier to write and maintain custom styles directly within the plugin settings.
 - **[Sortable.js](https://sortablejs.github.io/Sortable/)**
   Used to provide drag and drop functionality for category ordering and script assignment.
+- **[SweetAlert2](https://sweetalert2.github.io/)**
+  Used for all dialogs and for the short confirmation toasts, styled to match the Unraid theme.
 
 ---
 
 ## Known Issues
 
-- Rapidly refreshing the page multiple times can cause AJAX requests to be aborted or delayed by the browser. This behavior depends on the browser used — for example, it occurs in Firefox but typically not in Chromium-based browsers. As a result, slower loading times may occur because the PHP backend is briefly overwhelmed handling these requests. Despite this, the categories and scripts will typically load correctly after a short delay.
+- Rapidly refreshing the page multiple times can cause AJAX requests to be aborted or delayed by the browser. This behavior depends on the browser used, for example it occurs in Firefox but typically not in Chromium-based browsers. As a result, slower loading times may occur because the PHP backend is briefly overwhelmed handling these requests. Despite this, the categories and scripts will typically load correctly after a short delay.
