@@ -8,34 +8,33 @@ $source_dir = "/boot/config/plugins/user.scripts";
 $plugin_dir = "/boot/config/plugins/$plugin";
 $export_dir = "/tmp/$plugin";
 
-// Get the type parameter
-if (!isset($_GET['type'])) {
-    http_response_code(400); // Bad request
-    die("Error: 'type' parameter is required.");
+// Ends the export with an error status and a JSON answer, the page reads its error text
+function stop_export($status, $message) {
+    http_response_code($status);
+    send_error($message);
 }
-$type = $_GET['type'];
+
+// The page only posts. Unraid checks the CSRF token of a POST, a link from another site cannot start an export.
+if ($_SERVER['REQUEST_METHOD'] !== 'POST')
+    stop_export(405, "Only POST requests are accepted.");
+
+$type = get_post_text('type');
 
 // Validate the type
 $allowed_types = ["raw", "bash", "config", "categories"];
-if (!in_array($type, $allowed_types)) {
-    http_response_code(400); // Bad request
-    die("Error: Invalid type. Allowed values are 'raw', 'bash', 'config', or 'categories'.");
-}
+if (!in_array($type, $allowed_types, true))
+    stop_export(400, "Invalid type. Allowed values are 'raw', 'bash', 'config', or 'categories'.");
 
 // Function to ensure a directory exists
 function ensure_directory_exists($dir, $error_message) {
-    if (!is_dir($dir)) {
-        http_response_code(500);
-        die($error_message);
-    }
+    if (!is_dir($dir))
+        stop_export(500, $error_message);
 }
 
 // Function to create a directory if it doesn't exist
 function create_directory($dir, $error_message) {
-    if (!is_dir($dir) && !mkdir($dir, 0777, true)) {
-        http_response_code(500);
-        die($error_message);
-    }
+    if (!is_dir($dir) && !mkdir($dir, 0755, true))
+        stop_export(500, $error_message);
 }
 
 // Generates a unique, timestamp based filename for the export ZIP inside the export directory, retries up to 3 times a second apart in the rare case two exports of the same type get triggered within the same second
@@ -61,20 +60,19 @@ function generate_zip_file_path() {
     }
 
     // If no unique filename is found after 3 attempts
-    http_response_code(409); // Conflict status code
-    die("Error: Could not generate a unique filename after {$max_attempts} attempts. Please try again.");
+    stop_export(409, "Could not generate a unique filename after {$max_attempts} attempts. Please try again.");
 }
 
 // Function to send a file to the browser
 function send_file($file_path, $content_type) {
-    if (!file_exists($file_path)) {
-        http_response_code(404);
-        die(json_encode(["error" => "File not found."]));
-    }
+    if (!file_exists($file_path))
+        stop_export(404, "File not found.");
+
     header("Content-Type: {$content_type}");
     header("Content-Disposition: attachment; filename=" . basename($file_path));
     header("Content-Length: " . filesize($file_path));
-    die(readfile($file_path));
+    readfile($file_path);
+    exit;
 }
 
 // Adds every given file or folder into the target ZIP archive, files are added flat via -j (junk paths) since they are picked out of different script subfolders and should sit directly in the ZIP root, folders are added via -r (recursive) to preserve their internal structure
@@ -92,8 +90,7 @@ function create_zip($zip_file_path, $items_to_add, $source_dir) {
 
             // Check if the command failed
             if ($return_var !== 0) {
-                http_response_code(500);
-                die("Error: Failed to add item to the ZIP file: {$item[1]}");
+                stop_export(500, "Failed to add item to the ZIP file: {$item[1]}");
             }
         }
     }
@@ -121,9 +118,9 @@ function cleanup_after_download($zip_file_path, $temp_dir = null) {
 switch ($type) {
     case "raw":
         // Ensure the source directory exists
-        ensure_directory_exists($source_dir, "Error: The 'user.scripts' directory does not exist. Please ensure the 'User Scripts' plugin is installed.");
+        ensure_directory_exists($source_dir, "The 'user.scripts' directory does not exist. Please ensure the 'User Scripts' plugin is installed.");
         // Ensure the export directory exists
-        create_directory($export_dir, "Error: Failed to create export directory.");
+        create_directory($export_dir, "Failed to create export directory.");
         $zip_file_path = generate_zip_file_path();
 
         // Raw mode: Add files and folders as-is
@@ -141,16 +138,16 @@ switch ($type) {
 
     case "bash":
         // Ensure the source directory exists
-        ensure_directory_exists($source_dir, "Error: The 'user.scripts' directory does not exist. Please ensure the 'User Scripts' plugin is installed.");
+        ensure_directory_exists($source_dir, "The 'user.scripts' directory does not exist. Please ensure the 'User Scripts' plugin is installed.");
 
         // Ensure the export directory exists
-        create_directory($export_dir, "Error: Failed to create export directory.");
+        create_directory($export_dir, "Failed to create export directory.");
         $zip_file_path = generate_zip_file_path();
 
         // Create a temporary directory for .sh files
         $timestamp = date("Y_m_d_H_i_s");
         $temp_dir = "{$export_dir}/temp_{$timestamp}";
-        create_directory($temp_dir, "Error: Failed to create temporary directory.");
+        create_directory($temp_dir, "Failed to create temporary directory.");
 
         // Bash mode: Process scripts and create .sh files
         $scripts_dir = "{$source_dir}/scripts";
@@ -188,15 +185,13 @@ switch ($type) {
 
                         // Create the .sh file
                         if (file_put_contents($sh_file_path, $script_content) === false) {
-                            http_response_code(500);
-                            die("Error: Failed to create .sh file: {$sh_filename}");
+                            stop_export(500, "Failed to create .sh file: {$sh_filename}");
                         }
                     }
                 }
             }
         } else {
-            http_response_code(500);
-            die("Error: The 'scripts' directory is not accessible.");
+            stop_export(500, "The 'scripts' directory is not accessible.");
         }
 
         // Create the ZIP file using the `zip` command
@@ -205,8 +200,7 @@ switch ($type) {
 
         // Check if the ZIP file was created successfully
         if ($return_var !== 0 || !file_exists($zip_file_path)) {
-            http_response_code(500);
-            die("Error: Failed to create the ZIP file.");
+            stop_export(500, "Failed to create the ZIP file.");
         }
         // Schedule cleanup in the background
         cleanup_after_download($zip_file_path, $temp_dir);
@@ -222,7 +216,9 @@ switch ($type) {
 
     case "categories":
         // Categories mode: Download the categories file directly
-        $categories_file = "{$plugin_dir}/categories.json";
-        send_file($categories_file, "application/json");
+        if (!file_exists(categories_file))
+            stop_export(404, "File not found.");
+
+        send_file(categories_file, "application/json");
         break;
 }

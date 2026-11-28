@@ -18,49 +18,86 @@ switch (get_post_text('action')) {
         send_error('Unknown action.');
 }
 
-// Returns the stored categories. A file that is no valid JSON is renamed to <timestamp>-categories.json instead of
-// deleted, so its content can still be recovered, and the plugin starts with no categories.
+// Returns the stored categories and their revision, the hash of the file content.
+// A file that is no valid JSON is copied to <timestamp>-categories.json instead of deleted, so its content can still
+// be recovered, and the plugin starts with no categories.
 function handle_load_categories() {
     if (!is_dir(config_dir) && !mkdir(config_dir, 0755, true))
         return ['success' => false, 'error' => 'Failed to create plugin directory.'];
 
-    $warning = '';
+    // The lock keeps a save from replacing the file between reading and repairing it
+    // The handle is kept, the lock lasts as long as it exists
+    $lock = open_file_lock(categories_file);
 
-    if (file_exists(categories_file)) {
-        $categories = json_decode((string)file_get_contents(categories_file), true);
+    if (!$lock)
+        return ['success' => false, 'error' => 'Failed to lock the categories file.'];
 
-        if (is_array($categories))
-            return ['success' => true, 'categories' => $categories];
+    $content = (string)@file_get_contents(categories_file);
 
-        $backup_file = config_dir . '/' . time() . '-categories.json';
+    // A new or empty file holds no categories yet
+    if (trim($content) === '')
+        return ['success' => true, 'categories' => [], 'revision' => sha1($content)];
 
-        if (!rename(categories_file, $backup_file))
-            return ['success' => false, 'error' => 'Failed to create backup of invalid file.'];
+    $categories = json_decode($content, true);
 
-        $warning = "Invalid JSON detected. Original file backed up to: {$backup_file}";
-    }
+    if (is_array($categories))
+        return ['success' => true, 'categories' => $categories, 'revision' => sha1($content)];
 
-    // A fresh install or a file that was just backed up starts with an empty list
-    if (file_put_contents(categories_file, json_encode([], JSON_PRETTY_PRINT)) === false)
+    $backup_file = config_dir . '/' . time() . '-categories.json';
+
+    if (!copy(categories_file, $backup_file))
+        return ['success' => false, 'error' => 'Failed to create backup of invalid file.'];
+
+    $empty_content = '[]';
+
+    if (!write_file_atomic(categories_file, $empty_content))
         return ['success' => false, 'error' => 'Failed to create new categories file.'];
 
-    return ['success' => true, 'categories' => [], 'warning' => $warning];
+    return [
+        'success' => true,
+        'categories' => [],
+        'revision' => sha1($empty_content),
+        'warning' => "Invalid JSON detected. Original file backed up to: {$backup_file}",
+    ];
 }
 
-// Stores the categories the page sends as JSON text
+// Stores the categories the page sends as JSON text and returns the new revision.
+// The page also sends the revision it last loaded or saved. A different revision means another tab or browser saved
+// in between, storing this tree would silently overwrite those changes.
 function handle_save_categories() {
+    $categories_text = get_post_text('categories');
+
+    if (strlen($categories_text) > max_categories_size)
+        return ['success' => false, 'error' => 'The categories are too large.'];
+
+    $categories = json_decode($categories_text, true);
+    $seen_ids = [];
+    $error = validate_category_list($categories, $seen_ids);
+
+    if ($error !== null)
+        return ['success' => false, 'error' => $error];
+
     if (!is_dir(config_dir) && !mkdir(config_dir, 0755, true))
         return ['success' => false, 'error' => 'Failed to create plugin directory.'];
 
-    $categories = json_decode(get_post_text('categories'), true);
+    // The revision is compared and the file written under one lock, no other save can slip in between
+    // The handle is kept, the lock lasts as long as it exists
+    $lock = open_file_lock(categories_file);
 
-    if (!is_array($categories))
-        return ['success' => false, 'error' => 'Invalid data received.'];
+    if (!$lock)
+        return ['success' => false, 'error' => 'Failed to lock the categories file.'];
+
+    if (sha1((string)@file_get_contents(categories_file)) !== get_post_text('revision'))
+        return [
+            'success' => false,
+            'conflict' => true,
+            'error' => 'The categories were changed in another browser tab or window.',
+        ];
 
     $json = json_encode($categories, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
 
-    if ($json === false || file_put_contents(categories_file, $json) === false)
+    if ($json === false || !write_file_atomic(categories_file, $json))
         return ['success' => false, 'error' => 'Failed to save the categories.'];
 
-    return ['success' => true];
+    return ['success' => true, 'revision' => sha1($json)];
 }

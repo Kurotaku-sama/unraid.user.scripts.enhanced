@@ -23,9 +23,18 @@ $(function() {
 function export_data(trigger, type) {
     run_button_action(trigger, async () => {
         try {
-            const response = await fetch(`/plugins/${plugin}/php/export.php?type=${type}`);
-            if (!response.ok)
+            // A POST with the CSRF token of the page, Unraid refuses a POST without it
+            const response = await fetch(`/plugins/${plugin}/php/export.php`, {
+                method: "POST",
+                body: new URLSearchParams({ type: type, csrf_token: csrf_token })
+            });
+
+            // A failed export answers with an error status and a JSON text instead of the file
+            if (!response.ok) {
+                const answer = await response.json().catch(() => ({}));
+                swal2.fire({ title: "Export Failed", text: answer.error || `HTTP ${response.status}`, icon: "error" });
                 return;
+            }
 
             const blob = await response.blob();
 
@@ -42,6 +51,7 @@ function export_data(trigger, type) {
             URL.revokeObjectURL(object_url);
         } catch (error) {
             console.error("❌ Export error:", error);
+            swal2.fire({ title: "Export Failed", text: get_error_message(error), icon: "error" });
         }
     });
 }

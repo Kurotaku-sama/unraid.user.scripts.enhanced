@@ -16,9 +16,7 @@ Tag="file-archive-o"
     <br>
     <strong>Info:</strong> Chromium-based browsers (e.g., Chrome, Edge) might block the download. If the download doesn't start, you might need to allow the download manually.<br>
     <br>
-    If you uninstall the plugin, all configuration and category data will be deleted. <br>
-    Therefore, it's recommended to back up the config and categories beforehand if you plan to reinstall the plugin later.<br>
-    You can restore them by placing the backed-up files into <code>/boot/config/plugins/user.scripts.enhanced</code>.
+    Uninstalling the plugin keeps the configuration and categories in <code>/boot/config/plugins/user.scripts.enhanced</code>, a later reinstall picks them up again.
 </div>
 <div class="export-buttons">
     <input type="button" id="btn_export_raw" value="Export as Raw" onclick="export_data(this, 'raw')">

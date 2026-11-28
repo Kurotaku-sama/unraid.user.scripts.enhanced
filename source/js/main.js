@@ -7,7 +7,6 @@ const raw_max_category_depth = parseInt(cfg_use['max_category_depth'], 10);
 const max_category_depth = (Number.isInteger(raw_max_category_depth) && raw_max_category_depth >= 1 && raw_max_category_depth <= 10) ? raw_max_category_depth : 3;
 
 // Categories
-let original_categories = []; // Backup to check if page has already changed on another Tab / Browser
 let categories = [];
 
 let content; // For even faster element selection
@@ -17,12 +16,10 @@ let uncategorized_category = null; // Global variable to cache the uncategorized
 (async function() {
     hide_elements();
 
-    // original_categories must be assigned before any save can run, perform_save's internal conflict check compares against this snapshot, saving an order correction before it is assigned would compare against a stale empty array and raise a false "Conflict Detected" warning
+    // The load also takes the revision of the file, so a corrected order can be saved right away
     const { list, changed } = await load_and_normalize_categories();
-    original_categories = list;
-    categories = $.extend(true, [], original_categories); // Deep copy using jQuery
+    categories = list;
 
-    // Only persist the order correction now that original_categories reflects the actual loaded data
     if (changed)
         await perform_save(categories);
 

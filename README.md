@@ -76,10 +76,9 @@ For support or bug reports, check out the [Unraid forum thread](https://forums.u
 
 - This plugin enhances but does not replace the original User Scripts functionality. <br>All core functions are only provided by the original plugin.
 
-- If you uninstall the plugin, all configuration and category data will be deleted. <br>
-Therefore, it's recommended to back up the config and categories beforehand if you plan to reinstall the plugin later.<br>
-You can restore them by placing the backed-up files into
-<code>/boot/config/plugins/user.scripts.enhanced</code>.
+- Uninstalling the plugin keeps the configuration and categories in
+<code>/boot/config/plugins/user.scripts.enhanced</code>, a later reinstall picks them up again.<br>
+To start from scratch, delete this folder after uninstalling.
 
 ---
 

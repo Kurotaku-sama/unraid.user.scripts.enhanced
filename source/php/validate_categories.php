@@ -11,29 +11,23 @@
 if (PHP_SAPI !== 'cli')
     exit(1);
 
-// Defines the exact schema every category must follow, including the required key order
-// "type" determines how the value is validated and corrected if invalid, "default" is used as a fallback whenever a field is missing or invalid
-$category_schema = [
-    "id" => ["type" => "id", "default" => null],
-    "name" => ["type" => "string", "default" => ""],
-    "order" => ["type" => "int", "default" => 0],
-    "expanded" => ["type" => "enum", "default" => "no", "values" => ["yes", "no"]],
-    "view_mode" => ["type" => "enum", "default" => "list", "values" => ["list", "panel"]],
-    "subcategory_position" => ["type" => "enum", "default" => "default", "values" => ["default", "above", "below"]],
-    "scripts" => ["type" => "string_array", "default" => []],
-    "custom_class" => ["type" => "string", "default" => ""],
-    "subcategories" => ["type" => "subcategories", "default" => []],
-];
-
-$plugin = "user.scripts.enhanced";
-$plugin_dir = "/boot/config/plugins/{$plugin}";
-$categories_file = "{$plugin_dir}/categories.json";
+// The schema every category follows (category_schema), locks and writing a file in one piece
+require_once __DIR__ . '/helper_basics.php';
 
 // Nothing to validate on a fresh install, categories.json does not exist yet
-if (!file_exists($categories_file))
+if (!file_exists(categories_file))
     exit(0);
 
-$categories_data = json_decode(file_get_contents($categories_file), true);
+// The lock keeps a save of the page from replacing the file while it is repaired
+// The handle is kept, the lock lasts as long as it exists
+$lock = open_file_lock(categories_file);
+
+if (!$lock) {
+    echo "User Scripts Enhanced: categories.json could not be locked, skipping validation.\n";
+    exit(1);
+}
+
+$categories_data = json_decode((string)@file_get_contents(categories_file), true);
 
 // Invalid JSON is left untouched here, load_categories in web_categories_actions.php already handles this case at runtime by backing up the corrupted file and creating a fresh empty one
 if ($categories_data === null || !is_array($categories_data)) {
@@ -177,7 +171,7 @@ $reserved_ids = [];
 $id_counter = 0;
 $changed = false;
 
-$normalized_data = normalize_categories($categories_data, $category_schema, $reserved_ids, $id_counter, $changed);
+$normalized_data = normalize_categories($categories_data, category_schema, $reserved_ids, $id_counter, $changed);
 
 if (!$changed) {
     // echo "User Scripts Enhanced: categories.json already matches the schema, nothing to do.\n";
@@ -186,7 +180,9 @@ if (!$changed) {
 
 echo "User Scripts Enhanced: categories.json does not match the current schema, repairing it...\n";
 
-if (file_put_contents($categories_file, json_encode($normalized_data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)) === false) {
+$normalized_json = json_encode($normalized_data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+
+if ($normalized_json === false || !write_file_atomic(categories_file, $normalized_json)) {
     echo "User Scripts Enhanced: Failed to write the repaired categories.json file.\n";
     exit(1);
 }

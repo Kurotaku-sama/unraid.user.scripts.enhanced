@@ -7,7 +7,7 @@ $plugin = "user.scripts.enhanced";
 $cfg_use = parse_plugin_cfg($plugin);
 
 $php_path = "/usr/local/emhttp/plugins/user.scripts.enhanced/php";
-require_once "$php_path/helper_settings_page.php";
+require_once "$php_path/defaults/helper_settings_page.php";
 
 // The plugin only enhances the page of User Scripts, without it nothing works
 if (!is_dir("/usr/local/emhttp/plugins/user.scripts")) {

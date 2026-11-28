@@ -2,6 +2,10 @@
 // Basics of every endpoint of the plugin: paths, reading a request, answers to the page, shell values and the script
 // folders of User Scripts
 
+// Locks, writing a file in one piece and JSON files, the same file in every plugin of the author.
+// Every file of the plugin requires helper_basics.php and gets these functions with it.
+require_once __DIR__ . '/defaults/helper_files.php';
+
 // ========================
 // Paths
 // ========================
@@ -72,4 +76,95 @@ function list_script_folders() {
     }
 
     return $folders;
+}
+
+// ========================
+// Categories
+// ========================
+
+// Every field of a category in the order it is stored.
+// "type" says how a value is checked, validate_categories.php repairs a missing or invalid value with "default".
+const category_schema = [
+    'id' => ['type' => 'id', 'default' => null],
+    'name' => ['type' => 'string', 'default' => ''],
+    'order' => ['type' => 'int', 'default' => 0],
+    'expanded' => ['type' => 'enum', 'default' => 'no', 'values' => ['yes', 'no']],
+    'view_mode' => ['type' => 'enum', 'default' => 'list', 'values' => ['list', 'panel']],
+    'subcategory_position' => ['type' => 'enum', 'default' => 'default', 'values' => ['default', 'above', 'below']],
+    'scripts' => ['type' => 'string_array', 'default' => []],
+    'custom_class' => ['type' => 'string', 'default' => ''],
+    'subcategories' => ['type' => 'subcategories', 'default' => []],
+];
+
+// Deepest nesting a saved tree may have, the highest choice of the setting Maximum subcategory depth.
+// The setting itself is not used, lowering it must not lock out a deeper tree that already exists.
+const max_category_tree_depth = 10;
+
+// Largest categories text the page may send, far above any real tree
+const max_categories_size = 1048576;
+
+// Checks a category list sent by the page against category_schema. Returns an error message or null.
+// $seen_ids collects every id of the tree, each id may appear only once.
+function validate_category_list($list, &$seen_ids, $depth = 1) {
+    // A JSON list decodes to an array with the keys 0, 1, 2 and so on, a JSON object would have other keys
+    if (!is_array($list) || ($list && array_keys($list) !== range(0, count($list) - 1)))
+        return 'The categories must be a list.';
+
+    if ($list && $depth > max_category_tree_depth)
+        return 'The categories are nested too deep.';
+
+    foreach ($list as $category) {
+        if (!is_array($category))
+            return 'A category must be an object.';
+
+        // Both directions: no field of the schema is missing and no unknown field is added
+        if (array_diff_key($category, category_schema) || array_diff_key(category_schema, $category))
+            return 'A category has missing or unknown fields.';
+
+        foreach (category_schema as $key => $definition) {
+            $value = $category[$key];
+
+            switch ($definition['type']) {
+                case 'id':
+                    if (!is_string($value) || !ctype_digit($value) || isset($seen_ids[$value]))
+                        return 'A category has an invalid or duplicate id.';
+
+                    $seen_ids[$value] = true;
+                    break;
+
+                case 'string':
+                    if (!is_string($value))
+                        return "The field {$key} of a category must be text.";
+                    break;
+
+                case 'int':
+                    if (!is_int($value))
+                        return "The field {$key} of a category must be a whole number.";
+                    break;
+
+                case 'enum':
+                    if (!in_array($value, $definition['values'], true))
+                        return "The field {$key} of a category has an invalid value.";
+                    break;
+
+                case 'string_array':
+                    if (!is_array($value))
+                        return "The field {$key} of a category must be a list.";
+
+                    foreach ($value as $entry)
+                        if (!is_string($entry))
+                            return "The field {$key} of a category may only hold text.";
+                    break;
+
+                case 'subcategories':
+                    $error = validate_category_list($value, $seen_ids, $depth + 1);
+
+                    if ($error !== null)
+                        return $error;
+                    break;
+            }
+        }
+    }
+
+    return null;
 }

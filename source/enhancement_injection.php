@@ -2,7 +2,7 @@
 $plugin = "user.scripts.enhanced";
 $cfg_use = parse_plugin_cfg($plugin);
 
-require_once "/usr/local/emhttp/plugins/{$plugin}/php/helper_settings_page.php";
+require_once "/usr/local/emhttp/plugins/{$plugin}/php/defaults/helper_settings_page.php";
 
 // Prevent execution if user disabled the plugin
 if ($cfg_use['enabled'] == "no")
