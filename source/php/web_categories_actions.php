@@ -19,6 +19,8 @@ switch (get_post_text('action')) {
 }
 
 // Returns the stored categories and their revision, the hash of the file content.
+// Scripts deleted through User Scripts are removed from their category and the file is written again.
+// So a new script with the same name does not land in the category of the deleted one.
 // A file that is no valid JSON is copied to <timestamp>-categories.json instead of deleted, so its content can still
 // be recovered, and the plugin starts with no categories.
 function handle_load_categories() {
@@ -40,8 +42,31 @@ function handle_load_categories() {
 
     $categories = json_decode($content, true);
 
-    if (is_array($categories))
-        return ['success' => true, 'categories' => $categories, 'revision' => sha1($content)];
+    if (is_array($categories)) {
+        $script_folders = is_dir(userscripts_dir) ? scandir(userscripts_dir) : false;
+
+        // Without a readable scripts folder nothing is removed, every script would count as deleted
+        if ($script_folders === false)
+            return ['success' => true, 'categories' => $categories, 'revision' => sha1($content)];
+
+        // User Scripts names a script row "name" plus its folder with dots as hyphens and without spaces.
+        // Only a folder with a script file is listed there
+        $script_ids = [];
+
+        foreach ($script_folders as $folder)
+            if ($folder !== '.' && $folder !== '..' && is_file(userscripts_dir . "/{$folder}/script"))
+                $script_ids['name' . str_replace([' ', '.'], ['', '-'], $folder)] = true;
+
+        if (!remove_missing_scripts($categories, $script_ids))
+            return ['success' => true, 'categories' => $categories, 'revision' => sha1($content)];
+
+        $json = json_encode($categories, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+
+        if ($json === false || !write_file_atomic(categories_file, $json))
+            return ['success' => false, 'error' => 'Failed to save the categories.'];
+
+        return ['success' => true, 'categories' => $categories, 'revision' => sha1($json)];
+    }
 
     $backup_file = config_dir . '/' . time() . '-categories.json';
 
@@ -59,6 +84,32 @@ function handle_load_categories() {
         'revision' => sha1($empty_content),
         'warning' => "Invalid JSON detected. Original file backed up to: {$backup_file}",
     ];
+}
+
+// Removes the script ids that are not in $script_ids from every category and subcategory.
+// Returns whether anything was removed
+function remove_missing_scripts(&$categories, $script_ids) {
+    $is_changed = false;
+
+    foreach ($categories as &$category) {
+        $scripts = $category['scripts'] ?? [];
+        $kept = [];
+
+        foreach ($scripts as $script_id)
+            if (isset($script_ids[$script_id]))
+                $kept[] = $script_id;
+
+        if (count($kept) !== count($scripts)) {
+            $category['scripts'] = $kept;
+            $is_changed = true;
+        }
+
+        if (!empty($category['subcategories']) && remove_missing_scripts($category['subcategories'], $script_ids))
+            $is_changed = true;
+    }
+
+    unset($category);
+    return $is_changed;
 }
 
 // Stores the categories the page sends as JSON text and returns the new revision.

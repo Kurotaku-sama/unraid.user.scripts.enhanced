@@ -184,7 +184,7 @@ async function save_category_settings(category) {
 
     if (name_changed) {
         const siblings = get_category_siblings(category.id);
-        const validated_name = validate_category_name(new_name, siblings, original_name);
+        const validated_name = validate_category_name(new_name, siblings, category);
         if (!validated_name)
             return false;
     }
@@ -238,7 +238,10 @@ async function save_category_settings(category) {
     if (new_custom_class)
         category_element.classList.add(...new_custom_class.split(" ").filter(Boolean));
 
-    apply_expanded_state(category);
+    // Only a changed default opens or closes the category, a rename keeps a category the user just toggled as it is
+    if (category.expanded !== backup.expanded)
+        apply_expanded_state(category);
+
     apply_view_mode(category);
     apply_subcategory_position(category);
     organize_userscripts_category(category);

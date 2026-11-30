@@ -72,7 +72,12 @@ function initialize_category_controls(category) {
     // Prevent the collapse toggle from firing when the cog itself is clicked
     settings_cog.addEventListener("click", event => {
         event.stopPropagation();
-        open_category_settings(category);
+
+        // The category is looked up by its id on every click. Change Order replaces the tree with new objects,
+        // the object this handler was created with would no longer be the one that gets saved
+        const current_category = find_category_by_id(category.id);
+        if (current_category)
+            open_category_settings(current_category);
     });
 
     organize_userscripts_category(category);

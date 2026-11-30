@@ -8,8 +8,19 @@ $source_dir = "/boot/config/plugins/user.scripts";
 $plugin_dir = "/boot/config/plugins/$plugin";
 $export_dir = "/tmp/$plugin";
 
-// Ends the export with an error status and a JSON answer, the page reads its error text
+// The folder of this one export (its ZIP and, for the bash export, its .sh files), set once it is created
+$work_dir = null;
+
+// Ends the export with an error status and a JSON answer, the page reads its error text.
+// The folder of a started export goes with it
 function stop_export($status, $message) {
+    global $work_dir;
+
+    if ($work_dir !== null) {
+        $quoted_work_dir = quote_shell_arg($work_dir);
+        exec("rm -rf {$quoted_work_dir}");
+    }
+
     http_response_code($status);
     send_error($message);
 }
@@ -37,30 +48,19 @@ function create_directory($dir, $error_message) {
         stop_export(500, $error_message);
 }
 
-// Generates a unique, timestamp based filename for the export ZIP inside the export directory, retries up to 3 times a second apart in the rare case two exports of the same type get triggered within the same second
-function generate_zip_file_path() {
-    global $export_dir, $type; // Access global variables
+// Creates the folder of this export and returns the path of its ZIP.
+// Every export gets a folder with a random name, two exports at the same time never share a file.
+// The ZIP itself keeps the readable name with date and type, it is the name of the download
+function create_export_zip_path() {
+    global $export_dir, $type, $work_dir;
 
-    $max_attempts = 3; // Maximum number of attempts
-    $attempt = 0;
+    create_directory($export_dir, "Failed to create export directory.");
+    $folder = "{$export_dir}/export_" . bin2hex(random_bytes(8));
+    create_directory($folder, "Failed to create the export folder.");
+    $work_dir = $folder;
 
-    while ($attempt < $max_attempts) {
-        // Generate the filename with the current date and time in yyyy_mm_dd_hh_mm_ss format
-        $timestamp = date("Y_m_d_H_i_s"); // Example: 2023_10_11_14_30_00
-        $filename = "{$timestamp}_userscripts_{$type}.zip";
-        $zip_file_path = "{$export_dir}/{$filename}";
-
-        // Check if the file already exists
-        if (!file_exists($zip_file_path))
-            return $zip_file_path; // Return the unique file path
-
-        // A filename collision can only happen if the timestamp string did not change yet, sleeping 1 second guarantees the next attempt produces a different timestamp
-        $attempt++; // Increment attempt counter
-        sleep(1); // Wait 1 second to update the timestamp
-    }
-
-    // If no unique filename is found after 3 attempts
-    stop_export(409, "Could not generate a unique filename after {$max_attempts} attempts. Please try again.");
+    $timestamp = date("Y_m_d_H_i_s");
+    return "{$work_dir}/{$timestamp}_userscripts_{$type}.zip";
 }
 
 // Function to send a file to the browser
@@ -96,20 +96,18 @@ function create_zip($zip_file_path, $items_to_add, $source_dir) {
     }
 }
 
-// Schedules the export artifacts to be removed a while after the download started, runs as a detached background process so the HTTP request does not have to wait for the delay before returning the file to the browser
-function cleanup_after_download($zip_file_path, $temp_dir = null) {
-    global $export_dir; // Use the global $export_dir variable
-    $delete_delay = 60; // Delay in seconds before deletion starts
+// Removes the folder of this export a minute after the download started, in a detached background process.
+// The request does not wait for it. The export folder itself only goes once it is empty (rmdir fails otherwise),
+// another export may still be running in it
+function cleanup_after_download() {
+    global $export_dir, $work_dir;
 
-    // Builds one shell command chained with && so every step only runs if the previous one succeeded: wait out the delay, remove the temporary .sh folder (bash export only), remove the ZIP itself, then only remove the whole /tmp/plugin export directory if it turns out to be completely empty afterward, leaving it in place if another export is running concurrently
-    $command = "(sleep {$delete_delay}"; // Start the command with a delay (sleep for $delete_delay seconds)
-    if ($temp_dir !== null) // Check if a temporary directory is provided
-        $command .= " && rm -rf " . quote_shell_arg($temp_dir); // If provided, add a command to delete the temporary directory and its contents
-    $command .= " && rm -f " . quote_shell_arg($zip_file_path); // Add a command to forcefully delete the ZIP file
-    $command .= " && [ -z \"$(ls -A " . quote_shell_arg($export_dir) . ")\" ]"; // Check if the export directory is empty (no files or subdirectories)
-    $command .= " && rm -rf " . quote_shell_arg($export_dir); // If the export directory is empty, delete it and its contents
-    $command .= ") > /dev/null 2>&1 &"; // Suppress all output (stdout and stderr) and run the command in the background
-    // Execute the command in the background using nohup, nohup plus the trailing & together detach the process from the current PHP request so it keeps running after the response has already been sent
+    $delete_delay = 60;
+    $quoted_work_dir = quote_shell_arg($work_dir);
+    $quoted_export_dir = quote_shell_arg($export_dir);
+    $command = "(sleep {$delete_delay} && rm -rf {$quoted_work_dir} && rmdir {$quoted_export_dir}) > /dev/null 2>&1 &";
+
+    // nohup and the trailing & detach the process, it keeps running after the answer was sent
     $quoted_command = quote_shell_arg($command);
     exec("nohup bash -c {$quoted_command} > /dev/null 2>&1 &");
 }
@@ -119,9 +117,7 @@ switch ($type) {
     case "raw":
         // Ensure the source directory exists
         ensure_directory_exists($source_dir, "The 'user.scripts' directory does not exist. Please ensure the 'User Scripts' plugin is installed.");
-        // Ensure the export directory exists
-        create_directory($export_dir, "Failed to create export directory.");
-        $zip_file_path = generate_zip_file_path();
+        $zip_file_path = create_export_zip_path();
 
         // Raw mode: Add files and folders as-is
         $items_to_add = [
@@ -131,7 +127,7 @@ switch ($type) {
         ];
         create_zip($zip_file_path, $items_to_add, $source_dir);
         // Schedule cleanup in the background
-        cleanup_after_download($zip_file_path, null);
+        cleanup_after_download();
         // Send the ZIP file to the browser
         send_file($zip_file_path, "application/zip");
         break;
@@ -140,13 +136,10 @@ switch ($type) {
         // Ensure the source directory exists
         ensure_directory_exists($source_dir, "The 'user.scripts' directory does not exist. Please ensure the 'User Scripts' plugin is installed.");
 
-        // Ensure the export directory exists
-        create_directory($export_dir, "Failed to create export directory.");
-        $zip_file_path = generate_zip_file_path();
+        $zip_file_path = create_export_zip_path();
 
-        // Create a temporary directory for .sh files
-        $timestamp = date("Y_m_d_H_i_s");
-        $temp_dir = "{$export_dir}/temp_{$timestamp}";
+        // The .sh files are written into the folder of this export
+        $temp_dir = "{$work_dir}/scripts";
         create_directory($temp_dir, "Failed to create temporary directory.");
 
         // Bash mode: Process scripts and create .sh files
@@ -167,7 +160,7 @@ switch ($type) {
                         // file out of the temporary folder or break it, every one of them becomes an underscore.
                         // Spaces become underscores as well, the name is cut to 50 characters.
                         $script_name = preg_replace('/[\/\\\\\x00-\x1f ]/', '_', $script_name);
-                        $script_name = substr($script_name, 0, 50);
+                        $script_name = mb_substr($script_name, 0, 50, 'UTF-8');
 
                         // A name of only dots would address the folder itself or the one above it
                         if (trim($script_name, '.') === '')
@@ -203,7 +196,7 @@ switch ($type) {
             stop_export(500, "Failed to create the ZIP file.");
         }
         // Schedule cleanup in the background
-        cleanup_after_download($zip_file_path, $temp_dir);
+        cleanup_after_download();
         // Send the ZIP file to the browser
         send_file($zip_file_path, "application/zip");
         break;

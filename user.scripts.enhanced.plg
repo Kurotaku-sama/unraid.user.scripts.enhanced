@@ -17,6 +17,33 @@
         support="https://forums.unraid.net/topic/191294-plugin-user-scripts-enhanced/">
 
 <CHANGES>
+###2026.11.30 - SweetAlert 2, security fixes and style changes
+- All dialogs now use SweetAlert 2 and match the Unraid theme
+- Short confirmations now appear as toast notifications
+- Many styles reworked to be more compact, Unraid's default margins and paddings are reduced
+- Category Settings dialog now adapts to narrow screens
+- The settings pages always show tabs
+- Buttons on the Export and Misc tabs can be used again without reloading the page
+- Fixed a security issue in the Bash Scripts export with special characters in script names
+- Fixed non ASCII characters in script names being cut in exports
+- Fixed categories that could be reset when two tabs load and save at the same time
+- Saving now detects changes from another tab on the server, one request instead of two
+- Saved categories are checked for invalid data
+- Categories are written in one piece, a crash or a full boot drive can no longer leave a damaged file
+- Old plugin archives on the boot drive are removed reliably on update
+- Exports can no longer be started from other websites and show an error when they fail
+- The log icons of a script can no longer be selected as text
+- Scripts deleted in User Scripts are removed from their category, a new script with the same name no longer lands there
+- Fixed a newly created category closing without animation
+- Fixed changes in the Category Settings dialog getting lost after Change Order
+- Fixed a category staying invisible after setting Expanded to Yes while it was collapsed
+- Fixed renaming a category when only the case changes
+- Fixed the Uncategorized name staying limited to 40 characters when the limit is removed
+- Change Order keeps showing subcategories deeper than a lowered Maximum Category Depth, they can be reordered but not nested further
+- Exports running at the same time no longer share their temporary files, a failed export removes them
+- Uninstalling keeps the settings and categories, only the plugin files and temporary export files are removed
+
+- Note: This release aligns the internal structure with my other plugins as preparation for a full rewrite. Planned is that User Scripts Enhanced becomes a standalone plugin that no longer needs the original User Scripts plugin. The update will ask whether you want to migrate and then migrate automatically. If you prefer to keep the current setup, the last version that works together with User Scripts will stay available in an archive repository for manual installation. All of this is still planned and may change
 
 ###2026.08.29 - Fixed duplicate section titles
 - Fixed section titles (Categories, Export, Info, Miscellaneous) showing twice when using Unraid's "Non-tabbed" page view
@@ -98,14 +125,18 @@
     <!-- Post-Install Script -->
     <FILE Run="/bin/bash">
         <INLINE>
-            rm -f $(ls /boot/config/plugins/&name;/&name;*.txz | grep -v '&version;')
+            find /boot/config/plugins/&name; -maxdepth 1 -name '&name;-*.txz' ! -name '&name;-&version;.txz' -delete
             echo "----------------------------------------------------"
             echo "User Scripts Enhanced has been installed."
             echo "Version: &version;"
             echo "----------------------------------------------------"
             echo ""
-            php /usr/local/emhttp/plugins/&name;/php/validate_config.php
-            php /usr/local/emhttp/plugins/&name;/php/validate_categories.php
+            if [ -f "&plugdir;/php/validate_config.php" ]; then
+                php &plugdir;/php/validate_config.php
+            fi
+            if [ -f "&plugdir;/php/validate_categories.php" ]; then
+                php &plugdir;/php/validate_categories.php
+            fi
         </INLINE>
     </FILE>
 
@@ -115,7 +146,9 @@
         echo "Removing User Scripts Enhanced..."
         removepkg /boot/config/plugins/&name;/&name;-&version;
         rm -rf &plugdir;
-        rm -rf /boot/config/plugins/&name;
+        # Settings and categories stay on the flash drive for a later reinstall, only the package files go
+        rm -f /boot/config/plugins/&name;/&name;-*.txz
+        rm -rf /tmp/&name;
         echo "----------------------------------------------------"
         echo "User Scripts Enhanced &version; successfully removed."
         echo "----------------------------------------------------"

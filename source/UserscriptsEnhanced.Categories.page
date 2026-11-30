@@ -136,8 +136,9 @@ const is_dark_theme = <?=json_encode(!in_array($display["theme"], ['white', 'azu
     <!-- Enable search function -->
     <? render_select_field("Enable search function", "enable_search", $cfg_use['enable_search']); ?>
 
-    <!-- Custom Uncategorized Name -->
-    <? render_text_field("Custom Uncategorized Name", "uncategorized_name", cfg_base64_decode($cfg_use['uncategorized_name']), "", 40); ?>
+    <!-- Custom Uncategorized Name, without a length limit when the category name limit is switched off -->
+    <? $uncategorized_maxlength = in_array("category_name_length", explode(",", $cfg_use['disabled_limits'])) ? 0 : 40; ?>
+    <? render_text_field("Custom Uncategorized Name", "uncategorized_name", cfg_base64_decode($cfg_use['uncategorized_name']), "", $uncategorized_maxlength); ?>
 
     <blockquote class="inline_help">
         <p>Custom title for the uncategorized scripts section. Leave it empty and save to reset it back to the default "Uncategorized Userscripts".</p>

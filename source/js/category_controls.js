@@ -52,12 +52,14 @@ function toggle_category_visibility(event) {
         content_element.style.maxHeight = `${content_element.scrollHeight}px`; // Initial opening
         setTimeout(() => content_element.style.maxHeight = null, 500); // Reset max-height after animation
     } else {
-        // Collapse the category with animation if it's currently expanded
+        // Collapse the category with animation if it's currently expanded.
+        // An open category has no fixed height (max-height unset), which cannot be animated.
+        // It first gets its current height, reading offsetHeight makes the browser apply it right away.
+        // Only then the change to 0 starts from a real height and slides
         content_element.style.maxHeight = `${content_element.scrollHeight}px`;
-        setTimeout(() => {
-            category.classList.remove("expanded");
-            content_element.style.maxHeight = "0"; // Collapse with animation
-        }, 10);
+        void content_element.offsetHeight;
+        category.classList.remove("expanded");
+        content_element.style.maxHeight = "0";
     }
 }
 
@@ -66,9 +68,13 @@ function apply_expanded_state(category) {
     const category_element = get_category_element(category.id);
     if (!category_element) return;
 
-    category.expanded === "yes"
-        ? category_element.classList.add("expanded")
-        : category_element.classList.remove("expanded");
+    // The inline max-height left by toggle_category_visibility or create_category would win over the class,
+    // so it follows the state as well: none while open, 0 while closed
+    const content_element = category_element.querySelector(":scope > .category-content");
+    const is_expanded = category.expanded === "yes";
+
+    category_element.classList.toggle("expanded", is_expanded);
+    content_element.style.maxHeight = is_expanded ? null : "0px";
 }
 
 // Applies the view mode classes together with the separator and highlighting modifiers to a category's own scripts container

@@ -55,16 +55,18 @@ async function open_change_order_dialog() {
         toast2.fire({ title: "Category order saved", icon: "success" });
 }
 
-// Recursively builds the nested list markup for the order dialog, every category always gets its own sublist container regardless of depth, so Sortable can move a category back out of it later, the container is only visually hidden inline once the maximum depth is reached, the row itself gets its bottom corners rounded in that case since no sublist will visually attach below it
+// Recursively builds the nested list markup for the order dialog, every category always gets its own sublist container regardless of depth, so Sortable can move a category back out of it later, the container is only visually hidden inline while it is empty at the maximum depth, the row itself gets its bottom corners rounded in that case since no sublist will visually attach below it
 function build_order_html_tree(list, depth) {
     let html = "";
 
     for (const category of list) {
         const safe_name = escape_html(category.name);
         const html_children = build_order_html_tree(category.subcategories, depth + 1);
-        const at_max_depth = depth >= max_category_depth;
-        const sublist_hidden_style = at_max_depth ? 'style="display: none;"' : "";
-        const row_radius_style = at_max_depth ? 'style="border-bottom-left-radius: 5px; border-bottom-right-radius: 5px;"' : "";
+        // A category at the maximum depth takes no new subcategories, its empty sublist is hidden.
+        // Subcategories it already has (the maximum depth was lowered later) stay visible
+        const is_sublist_hidden = depth >= max_category_depth && category.subcategories.length === 0;
+        const sublist_hidden_style = is_sublist_hidden ? 'style="display: none;"' : "";
+        const row_radius_style = is_sublist_hidden ? 'style="border-bottom-left-radius: 5px; border-bottom-right-radius: 5px;"' : "";
 
         html += `
             <div class="category-order-item" data-category="${category.id}">
@@ -88,16 +90,18 @@ function order_dialog_on_end() {
     update_order_sublist_visibility();
 }
 
-// Recursively sets or removes the inline display none on every sublist container based on its current nesting depth in the DOM, and toggles the matching bottom border radius on its own row, a sublist at or beyond the maximum allowed depth gets hidden with its row rounded on both bottom corners, a sublist below that depth has both inline styles removed again in case they were set before a category got moved back out
+// Recursively sets or removes the inline display none on every sublist container based on its current nesting depth in the DOM, and toggles the matching bottom border radius on its own row, an empty sublist at or beyond the maximum allowed depth gets hidden with its row rounded on both bottom corners, every other sublist has both inline styles removed again in case they were set before a category got moved back out
 function update_order_sublist_visibility(list_element = document.getElementById("category-order-root"), depth = 1) {
     for (const item of list_element.querySelectorAll(":scope > .category-order-item")) {
         const sublist = item.querySelector(":scope > .category-order-sublist");
         const row = item.querySelector(":scope > .category-order-row");
         if (!sublist || !row) continue;
 
-        const at_max_depth = depth >= max_category_depth;
+        // Only an empty sublist at the maximum depth is hidden, existing subcategories stay visible
+        const has_children = sublist.querySelector(":scope > .category-order-item") !== null;
+        const is_sublist_hidden = depth >= max_category_depth && !has_children;
 
-        if (at_max_depth) {
+        if (is_sublist_hidden) {
             sublist.style.display = "none";
             row.style.borderBottomLeftRadius = "5px";
             row.style.borderBottomRightRadius = "5px";
@@ -162,8 +166,9 @@ function order_dialog_on_move(event) {
     if (!dragged_category)
         return false;
 
+    // Reordering within the own list changes no depth, it stays possible even below a lowered maximum depth
     const subtree_relative_depth = get_subtree_relative_depth(dragged_category);
-    if ((target_depth + subtree_relative_depth) > max_category_depth)
+    if (event.from !== target_list && (target_depth + subtree_relative_depth) > max_category_depth)
         return false;
 
     // Names only need to be unique among siblings, so the conflict check only looks at the categories that already live in the target list, excluding the dragged category itself in case it is just being reordered within the same level

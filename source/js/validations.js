@@ -2,8 +2,10 @@
 // Validations
 // ========================
 
-// Validates a category name, uniqueness is only checked within the given sibling list (same level of the tree), not globally
-function validate_category_name(input, sibling_list, original_name = null) {
+// Validates a category name, uniqueness is only checked within the given sibling list (same level of the tree), not globally.
+// A renamed category is passed as own_category, it is left out of the uniqueness check, so "foo" can become "Foo"
+function validate_category_name(input, sibling_list, own_category = null) {
+    const original_name = own_category?.name ?? null;
     const category_name = input.trim();
     if (!category_name) {
         swal2.showValidationMessage("❌ The category name cannot be empty!");
@@ -23,7 +25,7 @@ function validate_category_name(input, sibling_list, original_name = null) {
         return false;
     }
     // Checks case insensitively whether a sibling with the same name already exists, since category names only need to be unique among their own siblings, not across the whole tree
-    const category_exists = sibling_list.some(cat => cat.name.toLowerCase() === category_name.toLowerCase());
+    const category_exists = sibling_list.some(cat => cat.id !== own_category?.id && cat.name.toLowerCase() === category_name.toLowerCase());
     if (category_exists) {
         swal2.showValidationMessage("❌ A category with this name already exists on this level!");
         return false;

@@ -143,7 +143,7 @@ function organize_userscripts_category(category) {
             script_container.insertBefore(script_row, script_container.children[index]);
     });
 
-    // A script referenced in category.scripts might no longer exist at all (e.g. it was deleted through the original User Scripts UI), drop those stale ids so they do not get persisted on the next save
+    // A script referenced in category.scripts might have no row (deleted while the page was open), its id is dropped here as well
     const existing_script_ids = new Set(script_rows.keys());
     category.scripts = category.scripts.filter(script_id => existing_script_ids.has(script_id));
 
