@@ -40,18 +40,27 @@ a.button:where(:not(.unapi *)):where(:has(+ :is(
    Help and About Row
    ======================== */
 
-/* Help/Manual on the left, the About button on the right (margin-left: auto in about.css), also after wrapping.
-   The gap keeps both lines apart when the screen is too narrow for one, the buttons need no margin of their own */
+/* Help/Manual on the left, the About button on the right (margin-left: auto in about.css), always in one line.
+   The gap replaces the margin of the buttons */
 .panel-info-wrapper {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 10px 15px;
+    gap: 15px;
     margin-bottom: 20px;
 }
 
 .panel-info-wrapper > input {
     margin: 0;
+    flex-shrink: 0;
+}
+
+/* On a narrow screen the About button shortens its text with an ellipsis instead of wrapping */
+.panel-info-wrapper > input.about-button {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
 }
 
 /* ========================
