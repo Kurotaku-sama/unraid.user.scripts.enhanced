@@ -6,7 +6,7 @@
 function create_category(category, parent_id = null) {
     // HTML in names can be explicitly allowed via the plugin settings, the name is otherwise escaped before being rendered into the header
     const safe_name = cfg_use['disabled_limits'].includes("render_html_in_category_names") ? category.name : escape_html(category.name);
-    const style_attr = category.expanded !== "yes" ? 'style="max-height: 0px;"' : "";
+    const style_attr = category.expanded ? "" : 'style="max-height: 0px;"';
     // Re-sanitizes the custom class on every render instead of trusting the stored value, categories.json can be manually edited or affected by a corrupted schema, sanitize_category_classes strips anything that is not a valid CSS class character
     const custom_class = sanitize_category_classes(category.custom_class || "");
     const effective_view_mode = resolve_effective_view_mode(category.view_mode);
@@ -21,7 +21,7 @@ function create_category(category, parent_id = null) {
         : `${html_subcategories}${html_scripts}`;
 
     const html = `
-        <div class="category ${category.expanded === "yes" ? "expanded" : ""} ${custom_class}" data-category="${category.id}" data-order="${category.order}">
+        <div class="category ${category.expanded ? "expanded" : ""} ${custom_class}" data-category="${category.id}" data-order="${category.order}">
             <div class="category-header">
                 <span class="category-header-text">${cfg_use['capitalized'] === "yes" ? safe_name.toUpperCase() : safe_name}</span>
                 <i class="fa fa-cog category-settings-cog" data-category="${category.id}"></i>
@@ -120,7 +120,7 @@ async function add_category(parent_id = null) {
                 name: category_name,
                 order: sibling_list.length + 1,
                 view_mode: cfg_use['default_view_mode'],
-                expanded: cfg_use['default_expanded'],
+                expanded: cfg_use['default_expanded'] === "yes",
                 custom_class: "",
                 subcategory_position: "default",
                 scripts: [],

@@ -18,9 +18,14 @@ function open_file_lock($path) {
         return null;
 
     $name = basename($path);
+    $lock_path = "{$dir}/.{$name}.lock";
 
-    // Close on exec (e): a program started while the lock is held must not inherit it and keep it
-    $handle = @fopen("{$dir}/.{$name}.lock", 'ce');
+    // Read only: on the boot drive (mounted with flush) closing a write handle costs about 100 ms.
+    // A missing lock file is created. Close on exec (e): a started program must not inherit the lock
+    $handle = @fopen($lock_path, 're');
+
+    if (!$handle)
+        $handle = @fopen($lock_path, 'ce');
 
     if (!$handle)
         return null;

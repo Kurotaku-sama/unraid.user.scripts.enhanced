@@ -35,8 +35,8 @@ async function open_category_settings(category) {
                 <div class="setting-label">Expanded by default:</div>
                 <div class="setting-value">
                     <select id="category-settings-expanded-select" class="narrow">
-                        <option value="no" ${category.expanded === "no" ? "selected" : ""}>No</option>
-                        <option value="yes" ${category.expanded === "yes" ? "selected" : ""}>Yes</option>
+                        <option value="no" ${category.expanded ? "" : "selected"}>No</option>
+                        <option value="yes" ${category.expanded ? "selected" : ""}>Yes</option>
                     </select>
                 </div>
             </div>`;
@@ -205,7 +205,7 @@ async function save_category_settings(category) {
     };
 
     category.name = new_name;
-    category.expanded = expanded_select.value;
+    category.expanded = expanded_select.value === "yes";
     category.view_mode = viewmode_select.value;
     category.scripts = new_scripts;
     category.custom_class = new_custom_class;

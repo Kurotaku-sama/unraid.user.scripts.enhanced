@@ -2,11 +2,8 @@
    Unraid Overrides
    ======================== */
 
-/* Rules of Unraid's own stylesheet that every plugin of the author takes back, and the search field with Unraid's
-   magnifier icon that every plugin uses. Every plugin ships this exact file.
-   The button selectors are Unraid's own, they weigh the same as Unraid's rule and win because this file loads later.
-   SweetAlert buttons keep their own margins, their selectors weigh more. Unraid API components are left out like
-   in Unraid's rule. The page loads this file before the plugin's own stylesheets, so these can override it. */
+/* Unraid rules every plugin of the author takes back, plus the search field with Unraid's magnifier icon.
+   Loaded before the plugin's own stylesheets, the button selectors win over Unraid's by loading later. */
 
 /* ========================
    Buttons
@@ -37,6 +34,24 @@ button[type="button"]:where(:not(.unapi *)):where(:has(+ :is(
 a.button:where(:not(.unapi *)):where(:has(+ :is(
     input[type="button"], input[type="reset"], input[type="submit"], button, a.button))) {
     margin-right: 15px;
+}
+
+/* ========================
+   Help and About Row
+   ======================== */
+
+/* Help/Manual on the left, the About button on the right (margin-left: auto in about.css), also after wrapping.
+   The gap keeps both lines apart when the screen is too narrow for one, the buttons need no margin of their own */
+.panel-info-wrapper {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 15px;
+    margin-bottom: 20px;
+}
+
+.panel-info-wrapper > input {
+    margin: 0;
 }
 
 /* ========================

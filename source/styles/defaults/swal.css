@@ -10,8 +10,7 @@
         linear-gradient(90deg, var(--brand-red, #e22828), var(--brand-orange, #ff8c2f)) border-box;
 }
 
-/* SweetAlert gives a dialog 1rem and expects 16px, Unraid sets the root to 62.5% (10px) and every text would shrink.
-   The dialog takes the text size of the page instead, the texts inside keep their proportions to it. */
+/* Unraid sets the root font to 10px, the dialog takes the text size of the page instead */
 .swal2-popup {
     font-size: inherit;
 }
@@ -25,10 +24,7 @@
    Dialog Fields
    ======================== */
 
-/* The fields of a dialog look like every other field of Unraid: a line at the bottom, no frame, no rounding, no glow.
-   Unraid takes away the space SweetAlert keeps around them, so they get their distance to the left and right edge
-   back, the width is reduced by the same amount. A focused field looks exactly the same, neither SweetAlert nor
-   Unraid (which changes the background) may change anything. */
+/* Fields look like Unraid fields: only a bottom line, also when focused */
 .swal2-popup .swal2-input,
 .swal2-popup .swal2-textarea,
 .swal2-popup .swal2-input:focus,
@@ -49,31 +45,33 @@
    Position and Size
    ======================== */
 
-/* The dialogs sit on the level of Unraid's footer and backdrop (10000). Being added to the page later, they cover the
-   footer, while Unraid's own SweetAlert 1 dialogs (99999) stay in front. One more would lift them over Unraid's
-   backdrop, so a dialog of Unraid would no longer cover them. */
+/* Above Unraid's footer, below its own SweetAlert 1 dialogs (99999) */
 .swal2-container {
     z-index: 10000;
     padding: 1.25em;
 }
 
-/* A dialog keeps the padding of the container (1.25em) to the top and bottom edge of the window.
-   The dialog itself only scrolls when even its title and buttons do not fit. */
+/* The dialog fits the window, it only scrolls when even title and buttons do not fit */
 .swal2-popup {
     max-height: calc(100vh - 2.5em);
     overflow-y: auto;
 }
 
-/* A long content scrolls inside its own area, title and buttons stay in view.
-   SweetAlert focuses the confirm button when a dialog opens. If the whole dialog scrolled, that focus would scroll it
-   to its end. The 12em leave room for the title, the buttons and the spacing around them. */
+/* A long content scrolls in its own area, title and buttons stay in view */
 .swal2-html-container {
     max-height: calc(100vh - 12em);
     overflow-y: auto;
 }
 
-/* An image of a dialog (the plugin icon of the About dialog) is at most 80 pixels wide and high, whatever size the
-   file has. Width and height follow each other, so it keeps its proportions and is never stretched */
+/* Scrolling content fades out in the padding, the extra bottom padding is taken off the height */
+.swal2-popup:not(.swal2-toast) .swal2-html-container {
+    max-height: calc(100vh - 12.7em);
+    padding-bottom: 1em;
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 1em, #000 calc(100% - 1em), transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 1em, #000 calc(100% - 1em), transparent);
+}
+
+/* Dialog images (About icon) at most 80px, proportions kept */
 .swal2-popup > .swal2-image {
     max-width: 80px;
     max-height: 80px;

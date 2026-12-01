@@ -69,6 +69,18 @@ function normalize_field($value, $definition, &$changed) {
             }
             return (int) $value;
 
+        case "bool":
+            if (is_bool($value))
+                return $value;
+
+            // A switch stored as the text yes or no keeps its meaning, anything else falls back to the default
+            $changed = true;
+
+            if ($value === "yes" || $value === "no")
+                return $value === "yes";
+
+            return $definition['default'];
+
         case "enum":
             if (!is_string($value) || !in_array($value, $definition['values'], true)) {
                 $changed = true;

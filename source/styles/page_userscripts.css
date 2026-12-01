@@ -560,11 +560,13 @@
    Search & About / Credits Wrapper
    ======================== */
 
+/* Search on the left, the About buttons on the right (margin-left: auto), also after wrapping on a narrow screen */
 #search_about_wrapper {
     margin-bottom: 15px;
     display: flex;
-    gap: 15px;
-    justify-content: space-between;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 15px;
 }
 
 /* ========================

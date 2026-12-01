@@ -71,7 +71,7 @@ function apply_expanded_state(category) {
     // The inline max-height left by toggle_category_visibility or create_category would win over the class,
     // so it follows the state as well: none while open, 0 while closed
     const content_element = category_element.querySelector(":scope > .category-content");
-    const is_expanded = category.expanded === "yes";
+    const is_expanded = category.expanded === true;
 
     category_element.classList.toggle("expanded", is_expanded);
     content_element.style.maxHeight = is_expanded ? null : "0px";

@@ -88,7 +88,7 @@ const category_schema = [
     'id' => ['type' => 'id', 'default' => null],
     'name' => ['type' => 'string', 'default' => ''],
     'order' => ['type' => 'int', 'default' => 0],
-    'expanded' => ['type' => 'enum', 'default' => 'no', 'values' => ['yes', 'no']],
+    'expanded' => ['type' => 'bool', 'default' => false],
     'view_mode' => ['type' => 'enum', 'default' => 'list', 'values' => ['list', 'panel']],
     'subcategory_position' => ['type' => 'enum', 'default' => 'default', 'values' => ['default', 'above', 'below']],
     'scripts' => ['type' => 'string_array', 'default' => []],
@@ -140,6 +140,11 @@ function validate_category_list($list, &$seen_ids, $depth = 1) {
                 case 'int':
                     if (!is_int($value))
                         return "The field {$key} of a category must be a whole number.";
+                    break;
+
+                case 'bool':
+                    if (!is_bool($value))
+                        return "The field {$key} of a category must be true or false.";
                     break;
 
                 case 'enum':
