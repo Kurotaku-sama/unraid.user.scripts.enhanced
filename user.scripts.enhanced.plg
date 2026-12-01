@@ -2,8 +2,8 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name      "user.scripts.enhanced">
 <!ENTITY author    "Kurotaku">
-<!ENTITY version   "2026.08.29">
-<!ENTITY md5       "8fbc369ece80074515bcd5fcc8cc6e51">
+<!ENTITY version   "2026.12.01">
+<!ENTITY md5       "698700882b7dc38729df6dfacb9c80fc">
 <!ENTITY plugdir   "/usr/local/emhttp/plugins/&name;">
 <!ENTITY github    "Kurotaku-sama/unraid.user.scripts.enhanced">
 <!ENTITY pluginURL "https://raw.githubusercontent.com/&github;/main/&name;.plg">
@@ -17,10 +17,18 @@
         support="https://forums.unraid.net/topic/191294-plugin-user-scripts-enhanced/">
 
 <CHANGES>
-###2026.11.30 - SweetAlert 2, security fixes and style changes
+###2026.12.01 - SweetAlert 2, security fixes and style changes
+
+- Note: This release aligns the internal structure with my other plugins as preparation for a full rewrite.
+Planned is that User Scripts Enhanced becomes a standalone plugin that no longer needs the original User Scripts plugin.
+The update will ask whether you want to migrate and then migrate automatically.
+If you prefer to keep the current setup, the last version that works together with User Scripts will stay available in an archive repository for manual installation.
+All of this is still planned and may change
+
+Changelog:
 - All dialogs now use SweetAlert 2 and match the Unraid theme
 - Short confirmations now appear as toast notifications
-- Many styles reworked to be more compact, Unraid's default margins and paddings are reduced
+- Many styling changes for a more compact and modern look
 - Category Settings dialog now adapts to narrow screens
 - The settings pages always show tabs
 - Buttons on the Export and Misc tabs can be used again without reloading the page
@@ -30,6 +38,7 @@
 - Saving now detects changes from another tab on the server, one request instead of two
 - Saved categories are checked for invalid data
 - Categories are written in one piece, a crash or a full boot drive can no longer leave a damaged file
+- Saving categories is faster on the boot drive
 - Old plugin archives on the boot drive are removed reliably on update
 - Exports can no longer be started from other websites and show an error when they fail
 - The log icons of a script can no longer be selected as text
@@ -42,8 +51,6 @@
 - Change Order keeps showing subcategories deeper than a lowered Maximum Category Depth, they can be reordered but not nested further
 - Exports running at the same time no longer share their temporary files, a failed export removes them
 - Uninstalling keeps the settings and categories, only the plugin files and temporary export files are removed
-
-- Note: This release aligns the internal structure with my other plugins as preparation for a full rewrite. Planned is that User Scripts Enhanced becomes a standalone plugin that no longer needs the original User Scripts plugin. The update will ask whether you want to migrate and then migrate automatically. If you prefer to keep the current setup, the last version that works together with User Scripts will stay available in an archive repository for manual installation. All of this is still planned and may change
 
 ###2026.08.29 - Fixed duplicate section titles
 - Fixed section titles (Categories, Export, Info, Miscellaneous) showing twice when using Unraid's "Non-tabbed" page view
@@ -137,6 +144,7 @@
             if [ -f "&plugdir;/php/validate_categories.php" ]; then
                 php &plugdir;/php/validate_categories.php
             fi
+            echo "----------------------------------------------------"
         </INLINE>
     </FILE>
 
@@ -151,6 +159,12 @@
         rm -rf /tmp/&name;
         echo "----------------------------------------------------"
         echo "User Scripts Enhanced &version; successfully removed."
+        echo "----------------------------------------------------"
+        echo ""
+        echo "!!! INFO: YOUR DATA WAS NOT DELETED !!!"
+        echo "Settings and categories are still on the boot drive in /boot/config/plugins/&name;"
+        echo "Installing the plugin again brings everything back."
+        echo "To delete them for good run: rm -rf /boot/config/plugins/&name;"
         echo "----------------------------------------------------"
         </INLINE>
     </FILE>
