@@ -51,6 +51,11 @@
     padding: 1.25em;
 }
 
+/* A title gives up its own position, an element inside it (Open in Window of the Help) sits in the dialog corner */
+.swal2-popup .swal2-title {
+    position: static;
+}
+
 /* The dialog fits the window, it only scrolls when even title and buttons do not fit */
 .swal2-popup {
     max-height: calc(100vh - 2.5em);
