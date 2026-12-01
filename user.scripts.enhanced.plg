@@ -19,7 +19,7 @@
 <CHANGES>
 ###2026.12.01 - SweetAlert 2, security fixes and style changes
 
-- Note: This release aligns the internal structure with my other plugins as preparation for a full rewrite.
+Note: This release aligns the internal structure with my other plugins as preparation for a full rewrite.
 Planned is that User Scripts Enhanced becomes a standalone plugin that no longer needs the original User Scripts plugin.
 The update will ask whether you want to migrate and then migrate automatically.
 If you prefer to keep the current setup, the last version that works together with User Scripts will stay available in an archive repository for manual installation.
